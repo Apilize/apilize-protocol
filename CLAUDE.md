@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code when working in this repository.
+
+## Repository Overview
+
+This is the **Apilize Protocol** repository -- the PUBLIC specification for the interface between the Apilize platform and financial models.
+
+## IMPORTANT: This repo is PUBLIC
+
+Never add proprietary business logic, client information, internal implementation details, or credentials. This is an open protocol specification available to anyone.
+
+## Structure
+
+- `spec/v1/` -- Protocol v1 specification
+  - `protocol.yaml` -- Machine-readable protocol definition
+  - `commands/` -- Per-command documentation (spec, ui, i18n, validate, run, export)
+  - `schemas/` -- JSON Schema for each response type
+  - `ontology/` -- Ontology schemas (core, real-estate, renewable)
+- `sdk/python/` -- Python SDK for model developers
+- `conformance/` -- Protocol conformance test suite
+- `examples/` -- Example model implementations
+- `docs/` -- Documentation site
+
+## Protocol Commands
+
+| Command | Purpose |
+|---------|---------|
+| `spec` | Returns model metadata and JSON schemas |
+| `ui` | Returns declarative UI definition |
+| `i18n --locale {locale}` | Returns localized strings |
+| `validate --input {path}` | Validates input data |
+| `run --input {path}` | Executes calculation (streams results) |
+| `export --input {path} --output {path} --format {format}` | Generates reports |
+
+## Backward Compatibility Rules
+
+- Within v1: only **additive** changes (new optional fields, new commands)
+- Breaking changes require v2 major version
+- All changes must pass conformance test suite against example models
+- New schema must be a superset of old schema
+
+## Ontology (from ADR-003)
+
+Models reference ontology entities via `$ref: "ontology://Entity"`:
+- `core.json` -- Building, Unit, Lease, Tenant
+- `real-estate.json` -- LandPlot, Zoning
+- `renewable.json` -- Turbine, PPA
+
+Ontology versioning follows the same rules: additive-only within major version.
+
+## Testing
+
+- Conformance tests: `pytest conformance/tests/`
+- Test docstrings in GIVEN WHEN THEN pattern
+- Every protocol change must pass all conformance tests
