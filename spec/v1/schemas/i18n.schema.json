@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/i18n.schema.json",
+  "title": "I18nResponse",
+  "description": "Response to the 'i18n' command. Returns localized strings for the requested locale.",
+  "type": "object",
+  "properties": {
+    "locale": {
+      "$ref": "defs.schema.json#/$defs/Locale",
+      "description": "The locale these strings are for."
+    },
+    "strings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Flat key-value map of localized strings. Keys use dot.notation.",
+      "examples": [
+        {
+          "building.area.label": "Total Area",
+          "building.area.unit": "sq ft"
+        }
+      ]
+    }
+  },
+  "required": ["locale", "strings"],
+  "additionalProperties": false
+}

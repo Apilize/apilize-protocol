@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/export.schema.json",
+  "title": "ExportResponse",
+  "description": "Response to the 'export' command. Confirms that the report has been generated.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "description": "The format of the generated report.",
+      "examples": ["pdf", "xlsx", "csv"]
+    },
+    "outputPath": {
+      "type": "string",
+      "description": "File path where the report was written."
+    },
+    "byteSize": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Size of the generated report in bytes."
+    }
+  },
+  "required": ["format", "outputPath", "byteSize"],
+  "additionalProperties": false
+}

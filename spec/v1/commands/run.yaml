@@ -1,0 +1,62 @@
+command: run
+summary: Execute the model calculation with streaming output.
+description: >
+  The 'run' command triggers the main model computation. The model reads
+  input data from the message, performs its calculation, and streams
+  results back as JSON Lines on stdout.
+
+  Each line is either a progress update (type="progress") or the final
+  result (type="result"). The last line MUST be a result line. Zero or
+  more progress lines may precede it.
+
+message:
+  type: run
+  params:
+    input:
+      description: Input data conforming to the model's inputSchema.
+      required: true
+  example:
+    type: "run"
+    input:
+      building:
+        area: 50000
+        units:
+          - name: "Unit A"
+            rent: 25.00
+
+response:
+  stream: true
+  schema:
+    progress:
+      $ref: "../schemas/run-progress.schema.json"
+    result:
+      $ref: "../schemas/run-result.schema.json"
+  example:
+    - type: "progress"
+      percent: 0
+      message: "Loading input data"
+      stage: "loading"
+    - type: "progress"
+      percent: 50
+      message: "Running calculations"
+      stage: "calculating"
+    - type: "progress"
+      percent: 100
+      message: "Done"
+      stage: "finalizing"
+    - type: "result"
+      data:
+        summary:
+          totalRent: 1250000
+          occupancy: 0.95
+
+exitCodes:
+  0: Calculation completed successfully.
+  1: Input validation failed (model may optionally validate before running).
+  2: Runtime error during calculation.
+
+notes:
+  - Output is JSON Lines — one JSON object per line, no trailing commas.
+  - Progress lines are optional but recommended for long-running models.
+  - The result data must conform to the outputSchema declared in the spec response.
+  - The platform may kill the container if it exceeds a configured timeout.

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/validate.schema.json",
+  "title": "ValidateResponse",
+  "description": "Response to the 'validate' command. Reports per-field validation results.",
+  "type": "object",
+  "properties": {
+    "valid": {
+      "type": "boolean",
+      "description": "Whether the input data passed validation."
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ValidationError"
+      },
+      "description": "List of validation errors (empty when valid is true)."
+    }
+  },
+  "required": ["valid", "errors"],
+  "additionalProperties": false,
+  "$defs": {
+    "ValidationError": {
+      "type": "object",
+      "description": "A single field-level validation error.",
+      "properties": {
+        "path": {
+          "$ref": "defs.schema.json#/$defs/JsonPath",
+          "description": "JSONPath to the invalid field."
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "Machine-readable validation error code.",
+          "examples": ["REQUIRED", "TYPE_MISMATCH", "OUT_OF_RANGE"]
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable error message."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["error", "warning"],
+          "description": "Severity level of the validation issue."
+        }
+      },
+      "required": ["path", "code", "message", "severity"],
+      "additionalProperties": false
+    }
+  }
+}

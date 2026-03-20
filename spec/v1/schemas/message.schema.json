@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/message.schema.json",
+  "title": "Message",
+  "description": "STDIN command message sent by the platform to the model container. Discriminated on the 'type' field.",
+  "type": "object",
+  "discriminator": {
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "title": "SpecMessage",
+      "description": "Request model metadata and schemas.",
+      "properties": {
+        "type": {
+          "const": "spec"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "UiMessage",
+      "description": "Request declarative UI definition.",
+      "properties": {
+        "type": {
+          "const": "ui"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "I18nMessage",
+      "description": "Request localized strings for a given locale.",
+      "properties": {
+        "type": {
+          "const": "i18n"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/Locale"
+        }
+      },
+      "required": ["type", "locale"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "ValidateMessage",
+      "description": "Validate input data without running the model.",
+      "properties": {
+        "type": {
+          "const": "validate"
+        },
+        "input": {
+          "type": "object",
+          "description": "The input data to validate."
+        }
+      },
+      "required": ["type", "input"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "RunMessage",
+      "description": "Execute the model calculation. Response is streamed as JSON Lines.",
+      "properties": {
+        "type": {
+          "const": "run"
+        },
+        "input": {
+          "type": "object",
+          "description": "The input data for the calculation."
+        }
+      },
+      "required": ["type", "input"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "ExportMessage",
+      "description": "Generate a report in the specified format.",
+      "properties": {
+        "type": {
+          "const": "export"
+        },
+        "input": {
+          "type": "object",
+          "description": "The input data for the export."
+        },
+        "outputPath": {
+          "type": "string",
+          "description": "File path where the exported report should be written."
+        },
+        "format": {
+          "type": "string",
+          "description": "Desired export format (must be one of the formats declared in the spec response).",
+          "examples": ["pdf", "xlsx", "csv"]
+        }
+      },
+      "required": ["type", "input", "outputPath", "format"],
+      "additionalProperties": false
+    }
+  ]
+}

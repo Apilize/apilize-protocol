@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/spec.schema.json",
+  "title": "SpecResponse",
+  "description": "Response to the 'spec' command. Contains model metadata, JSON schemas, and capabilities.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Unique machine-readable model name.",
+      "examples": ["commercial-rent-roll"]
+    },
+    "version": {
+      "$ref": "defs.schema.json#/$defs/SemanticVersion",
+      "description": "Model version."
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable model description."
+    },
+    "author": {
+      "type": "string",
+      "description": "Model author or organization."
+    },
+    "license": {
+      "type": "string",
+      "description": "SPDX license identifier.",
+      "examples": ["MIT", "Apache-2.0", "proprietary"]
+    },
+    "protocolVersion": {
+      "$ref": "defs.schema.json#/$defs/SemanticVersion",
+      "description": "Apilize Protocol version this model conforms to."
+    },
+    "inputSchema": {
+      "type": "object",
+      "description": "JSON Schema describing the model's input data structure."
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "JSON Schema describing the model's output data structure."
+    },
+    "supportedExportFormats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "List of export formats the model supports.",
+      "examples": [["pdf", "xlsx"]]
+    },
+    "supportedLocales": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/Locale"
+      },
+      "uniqueItems": true,
+      "description": "List of locales the model supports.",
+      "examples": [["en", "ru"]]
+    },
+    "ontologyRefs": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/OntologyRef"
+      },
+      "uniqueItems": true,
+      "description": "Ontology entities this model references.",
+      "examples": [["ontology://Building", "ontology://Lease"]]
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "protocolVersion",
+    "inputSchema",
+    "outputSchema"
+  ],
+  "additionalProperties": false
+}

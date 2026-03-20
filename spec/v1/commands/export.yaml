@@ -1,0 +1,47 @@
+command: export
+summary: Generate a report in the requested format.
+description: >
+  The 'export' command generates a formatted report (e.g. PDF, XLSX)
+  from the model's input data and writes it to the specified output path.
+  The model must support the requested format (as declared in the spec
+  response's supportedExportFormats).
+
+message:
+  type: export
+  params:
+    input:
+      description: Input data for the report (same structure as the run command).
+      required: true
+    outputPath:
+      description: File path where the report should be written.
+      required: true
+    format:
+      description: Desired export format (must be in supportedExportFormats).
+      required: true
+  example:
+    type: "export"
+    input:
+      building:
+        area: 50000
+    outputPath: "/output/report.pdf"
+    format: "pdf"
+
+response:
+  schema:
+    $ref: "../schemas/export.schema.json"
+  example:
+    format: "pdf"
+    outputPath: "/output/report.pdf"
+    byteSize: 245760
+
+exitCodes:
+  0: Report generated successfully.
+  1: Input validation failed.
+  2: Runtime error during report generation.
+  3: Unknown export format or invalid output path.
+
+notes:
+  - The platform mounts the output directory into the container.
+  - The model writes the report file and returns metadata about it.
+  - Supported formats are an extensible enum — each model declares its own set.
+  - Common formats include 'pdf', 'xlsx', 'csv', 'html'.

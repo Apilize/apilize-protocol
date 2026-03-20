@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/error.schema.json",
+  "title": "ProtocolError",
+  "description": "Structured error written to stderr by a model container.",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "description": "Machine-readable error code in SCREAMING_SNAKE_CASE.",
+      "examples": ["VALIDATION_ERROR", "RUNTIME_ERROR", "INPUT_ERROR", "UNKNOWN_COMMAND"]
+    },
+    "message": {
+      "type": "string",
+      "description": "Human-readable error description."
+    },
+    "details": {
+      "type": "object",
+      "description": "Optional structured details providing additional context about the error.",
+      "additionalProperties": true
+    }
+  },
+  "required": ["code", "message"],
+  "additionalProperties": false
+}

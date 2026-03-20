@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/defs.schema.json",
+  "title": "SharedDefinitions",
+  "description": "Shared type definitions used across Apilize Protocol v1 schemas.",
+  "$defs": {
+    "SemanticVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "description": "A semantic version string (major.minor.patch).",
+      "examples": ["1.0.0", "2.3.1"]
+    },
+    "Locale": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "description": "BCP-47 language tag (e.g. 'en', 'en-US', 'ru').",
+      "examples": ["en", "en-US", "ru"]
+    },
+    "JsonPath": {
+      "type": "string",
+      "pattern": "^\\$",
+      "description": "A JSONPath expression referencing a location in the input data.",
+      "examples": ["$.building.area", "$.units[0].rent"]
+    },
+    "OntologyRef": {
+      "type": "string",
+      "pattern": "^ontology://[A-Z][a-zA-Z0-9]+(\\.[A-Z][a-zA-Z0-9]+)*$",
+      "description": "A reference to an ontology entity (e.g. 'ontology://Building', 'ontology://Lease').",
+      "examples": ["ontology://Building", "ontology://Unit", "ontology://Lease"]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+command: i18n
+summary: Return localized strings for the requested locale.
+description: >
+  The 'i18n' command returns a flat key-value map of translated strings
+  for the given locale. Keys use dot.notation and correspond to labels,
+  help text, group names, and other user-facing strings referenced by
+  the UI definition and validation messages.
+
+message:
+  type: i18n
+  params:
+    locale:
+      description: BCP-47 locale tag (must be one of the model's supportedLocales).
+      required: true
+  example:
+    type: "i18n"
+    locale: "en"
+
+response:
+  schema:
+    $ref: "../schemas/i18n.schema.json"
+  example:
+    locale: "en"
+    strings:
+      building.group.label: "Building Information"
+      building.area.label: "Total Area"
+      building.area.help: "Enter the gross leasable area in square feet."
+      building.area.unit: "sq ft"
+      financial.group.label: "Financial Parameters"
+      financial.holdingPeriod.help: "Investment holding period in years."
+
+exitCodes:
+  0: Localized strings returned successfully.
+  3: Unknown or unsupported locale requested.
+
+notes:
+  - The platform should call 'spec' first to discover supportedLocales.
+  - If a locale is not supported the model exits with code 3.
+  - String keys should match the labels and helpText referenced in the UI definition.
+  - The strings map is flat — no nested objects.

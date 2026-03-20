@@ -1,0 +1,51 @@
+command: spec
+summary: Return model metadata and schemas.
+description: >
+  The 'spec' command is the first command the platform sends to a model
+  container. It returns all information needed to understand the model:
+  its identity, version, input/output schemas, supported export formats,
+  supported locales, and ontology references.
+
+message:
+  type: spec
+  example:
+    type: "spec"
+
+response:
+  schema:
+    $ref: "../schemas/spec.schema.json"
+  example:
+    name: "commercial-rent-roll"
+    version: "1.0.0"
+    description: "Commercial real estate rent roll analysis model."
+    author: "Acme Analytics"
+    license: "proprietary"
+    protocolVersion: "1.0.0"
+    inputSchema:
+      type: object
+      properties:
+        building:
+          type: object
+    outputSchema:
+      type: object
+      properties:
+        summary:
+          type: object
+    supportedExportFormats:
+      - pdf
+      - xlsx
+    supportedLocales:
+      - en
+      - ru
+    ontologyRefs:
+      - "ontology://Building"
+      - "ontology://Lease"
+
+exitCodes:
+  0: Model metadata returned successfully.
+  2: Runtime error prevented returning metadata.
+
+notes:
+  - The 'spec' command takes no parameters.
+  - inputSchema and outputSchema must be valid JSON Schema objects.
+  - supportedExportFormats, supportedLocales, and ontologyRefs are optional.

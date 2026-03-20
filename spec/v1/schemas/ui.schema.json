@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/ui.schema.json",
+  "title": "UiResponse",
+  "description": "Response to the 'ui' command. Provides declarative UI layout hints on top of the input JSON Schema.",
+  "type": "object",
+  "properties": {
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FieldGroup"
+      },
+      "description": "Ordered list of field groups for the UI layout."
+    },
+    "fieldOverrides": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldOverride"
+      },
+      "description": "Per-field UI overrides keyed by JSONPath (dot-notation)."
+    }
+  },
+  "required": ["groups"],
+  "additionalProperties": false,
+  "$defs": {
+    "FieldGroup": {
+      "type": "object",
+      "description": "A logical grouping of input fields in the UI.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Machine-readable group identifier."
+        },
+        "label": {
+          "type": "string",
+          "description": "Human-readable group label (i18n key or literal)."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordered list of field paths belonging to this group."
+        }
+      },
+      "required": ["key", "label", "fields"],
+      "additionalProperties": false
+    },
+    "FieldOverride": {
+      "type": "object",
+      "description": "UI presentation overrides for a specific field.",
+      "properties": {
+        "widget": {
+          "type": "string",
+          "description": "Widget type hint for rendering.",
+          "examples": ["slider", "dropdown", "datepicker", "textarea"]
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Placeholder text for the field."
+        },
+        "helpText": {
+          "type": "string",
+          "description": "Contextual help text displayed near the field."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Display order within the group (lower = earlier)."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

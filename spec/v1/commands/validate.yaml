@@ -1,0 +1,50 @@
+command: validate
+summary: Validate input data and return per-field errors.
+description: >
+  The 'validate' command checks input data against the model's validation
+  rules without executing the calculation. It returns a structured response
+  with per-field error details.
+
+  Exit code 0 means validation passed (valid=true, errors=[]).
+  Exit code 1 means validation failed (valid=false, errors=[...]).
+
+message:
+  type: validate
+  params:
+    input:
+      description: Input data to validate against the model's rules.
+      required: true
+  example:
+    type: "validate"
+    input:
+      building:
+        area: -100
+
+response:
+  schema:
+    $ref: "../schemas/validate.schema.json"
+  examples:
+    valid:
+      valid: true
+      errors: []
+    invalid:
+      valid: false
+      errors:
+        - path: "$.building.area"
+          code: "OUT_OF_RANGE"
+          message: "Building area must be a positive number."
+          severity: "error"
+        - path: "$.building.units"
+          code: "REQUIRED"
+          message: "At least one unit is required."
+          severity: "error"
+
+exitCodes:
+  0: Input is valid.
+  1: Input has validation errors.
+
+notes:
+  - Validation may go beyond JSON Schema checks (e.g. cross-field rules).
+  - The errors array uses JSONPath to identify the problematic field.
+  - Severity "warning" indicates the input is acceptable but may produce unexpected results.
+  - Severity "error" indicates the input is invalid and the model cannot run.

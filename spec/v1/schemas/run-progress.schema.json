@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/run-progress.schema.json",
+  "title": "RunProgress",
+  "description": "A progress line emitted during 'run' command execution. Streamed as JSON Lines on stdout.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "progress",
+      "description": "Discriminator indicating this is a progress update."
+    },
+    "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Completion percentage (0–100)."
+    },
+    "message": {
+      "type": "string",
+      "description": "Human-readable progress message."
+    },
+    "stage": {
+      "type": "string",
+      "description": "Current processing stage identifier.",
+      "examples": ["loading", "calculating", "finalizing"]
+    }
+  },
+  "required": ["type", "percent"],
+  "additionalProperties": false
+}

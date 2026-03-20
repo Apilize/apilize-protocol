@@ -1,0 +1,47 @@
+command: ui
+summary: Return declarative UI definition for the input form.
+description: >
+  The 'ui' command returns layout hints and field overrides that the
+  platform uses to render an input form. The UI definition builds on
+  top of the inputSchema from the spec response — it organizes fields
+  into groups and provides widget hints, placeholders, and help text.
+
+message:
+  type: ui
+  example:
+    type: "ui"
+
+response:
+  schema:
+    $ref: "../schemas/ui.schema.json"
+  example:
+    groups:
+      - key: "building"
+        label: "building.group.label"
+        fields:
+          - "building.area"
+          - "building.floors"
+      - key: "financial"
+        label: "financial.group.label"
+        fields:
+          - "discountRate"
+          - "holdingPeriod"
+    fieldOverrides:
+      building.area:
+        widget: "slider"
+        placeholder: "Enter total area"
+        helpText: "building.area.help"
+      holdingPeriod:
+        widget: "slider"
+        helpText: "financial.holdingPeriod.help"
+        order: 1
+
+exitCodes:
+  0: UI definition returned successfully.
+  2: Runtime error prevented returning UI definition.
+
+notes:
+  - The 'ui' command takes no parameters.
+  - Group labels and field helpText may be i18n keys resolved via the 'i18n' command.
+  - Fields not listed in any group are displayed after all groups.
+  - fieldOverrides is optional — when absent the platform renders fields using defaults derived from the JSON Schema type.

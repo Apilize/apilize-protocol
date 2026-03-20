@@ -1,0 +1,138 @@
+protocol:
+  name: Apilize Protocol
+  version: "1.0.0"
+  description: >
+    Interface specification between the Apilize platform and financial models
+    running as Docker containers. Models receive JSON commands on STDIN and
+    respond with JSON (or JSON Lines) on STDOUT.
+
+transport:
+  method: stdin/stdout
+  description: >
+    The platform sends a single JSON message to the container's STDIN.
+    The model reads that message, executes the command, and writes the
+    response to STDOUT. Errors are written to STDERR as structured JSON.
+  inputFormat: json
+  outputFormat: jsonlines
+  messageSchema:
+    $ref: "schemas/message.schema.json"
+  errorSchema:
+    $ref: "schemas/error.schema.json"
+
+exitCodes:
+  0:
+    meaning: success
+    description: Command completed successfully.
+  1:
+    meaning: validation_error
+    description: >
+      Input validation failed. The validate command returns exit code 1
+      with a structured ValidateResponse body containing per-field errors.
+  2:
+    meaning: runtime_error
+    description: >
+      An error occurred during model execution (e.g. calculation failure,
+      resource exhaustion).
+  3:
+    meaning: input_error
+    description: >
+      The input message itself is malformed or references an unknown
+      command type.
+
+commands:
+  spec:
+    description: Returns model metadata, JSON schemas, and capabilities.
+    message:
+      type: spec
+    response:
+      $ref: "schemas/spec.schema.json"
+    documentation:
+      $ref: "commands/spec.yaml"
+    exitCodes: [0, 2]
+
+  ui:
+    description: Returns a declarative UI definition for the input form.
+    message:
+      type: ui
+    response:
+      $ref: "schemas/ui.schema.json"
+    documentation:
+      $ref: "commands/ui.yaml"
+    exitCodes: [0, 2]
+
+  i18n:
+    description: Returns localized strings for the requested locale.
+    message:
+      type: i18n
+      params:
+        locale:
+          $ref: "schemas/defs.schema.json#/$defs/Locale"
+    response:
+      $ref: "schemas/i18n.schema.json"
+    documentation:
+      $ref: "commands/i18n.yaml"
+    exitCodes: [0, 3]
+
+  validate:
+    description: Validates input data and returns per-field errors.
+    message:
+      type: validate
+      params:
+        input:
+          type: object
+    response:
+      $ref: "schemas/validate.schema.json"
+    documentation:
+      $ref: "commands/validate.yaml"
+    exitCodes: [0, 1]
+
+  run:
+    description: >
+      Executes the model calculation. Streams progress updates and the
+      final result as JSON Lines on stdout.
+    message:
+      type: run
+      params:
+        input:
+          type: object
+    response:
+      stream: true
+      lines:
+        - $ref: "schemas/run-progress.schema.json"
+        - $ref: "schemas/run-result.schema.json"
+    documentation:
+      $ref: "commands/run.yaml"
+    exitCodes: [0, 1, 2]
+
+  export:
+    description: Generates a report in the requested format.
+    message:
+      type: export
+      params:
+        input:
+          type: object
+        outputPath:
+          type: string
+        format:
+          type: string
+    response:
+      $ref: "schemas/export.schema.json"
+    documentation:
+      $ref: "commands/export.yaml"
+    exitCodes: [0, 1, 2, 3]
+
+ontology:
+  description: >
+    Models may reference ontology entities to declare what real-world
+    concepts their inputs and outputs represent. Ontology schemas live
+    in the ontology/ directory and are referenced via ontology:// URIs.
+  schemas:
+    - path: ontology/core.json
+      entities: [Building, Unit, Lease, Tenant]
+    - path: ontology/real-estate.json
+      entities: [LandPlot, Zoning]
+    - path: ontology/renewable.json
+      entities: [Turbine, PPA]
+  versioningRule: >
+    Ontology schemas follow the same backward-compatibility rules as the
+    protocol: additive-only changes within a major version.

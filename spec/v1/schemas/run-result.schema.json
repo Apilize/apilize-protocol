@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/schemas/run-result.schema.json",
+  "title": "RunResult",
+  "description": "The final result line emitted at the end of 'run' command execution. Streamed as the last JSON Line on stdout.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "result",
+      "description": "Discriminator indicating this is the final result."
+    },
+    "data": {
+      "type": "object",
+      "description": "The model's output data, conforming to the outputSchema declared in the spec response."
+    }
+  },
+  "required": ["type", "data"],
+  "additionalProperties": false
+}
