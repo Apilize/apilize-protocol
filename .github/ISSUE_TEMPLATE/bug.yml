@@ -1,0 +1,47 @@
+name: Bug (protocol / SDK / schemas)
+description: Report a defect in the protocol spec, Python SDK, or JSON schemas
+title: "[Bug] "
+labels: ["type/bug", "status/needs-triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - spec/v1/protocol.yaml
+        - spec/v1/commands/*
+        - spec/v1/schemas/*
+        - spec/v1/ontology/*
+        - sdk/python
+        - conformance/
+        - examples/
+        - docs/
+    validations:
+      required: true
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+    validations:
+      required: true
+  - type: input
+    id: protocol-version
+    attributes:
+      label: Protocol version
+      placeholder: "1.0.0"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context

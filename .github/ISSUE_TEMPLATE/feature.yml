@@ -1,0 +1,42 @@
+name: Protocol / SDK feature
+description: Propose a new protocol capability, SDK helper, or ontology addition
+title: "[Feature] "
+labels: ["type/feature", "status/needs-design"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Protocol v1 accepts only **additive** changes. Breaking changes require v2.
+        Pick the compatibility type below — it is a required decision.
+  - type: dropdown
+    id: compat
+    attributes:
+      label: Backward compatibility
+      options:
+        - Additive (new optional field / new command / new enum)
+        - Breaking (requires v2)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+    validations:
+      required: true
+  - type: textarea
+    id: schema
+    attributes:
+      label: Schema delta
+      description: YAML/JSON Schema fragment if applicable.
+      render: yaml
+  - type: textarea
+    id: conformance
+    attributes:
+      label: Conformance test impact
+      description: Which tests need updating / adding?

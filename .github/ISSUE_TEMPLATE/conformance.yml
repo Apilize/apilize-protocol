@@ -1,0 +1,33 @@
+name: Conformance failure
+description: A model fails the protocol conformance test suite
+title: "[Conformance] "
+labels: ["type/bug", "status/needs-triage"]
+body:
+  - type: input
+    id: test
+    attributes:
+      label: Failing test
+      placeholder: "conformance/tests/test_spec.py::test_required_fields"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model under test
+      placeholder: "ghcr.io/apilize/model-dcf:2.1.0"
+  - type: input
+    id: protocol-version
+    attributes:
+      label: Protocol version
+      placeholder: "1.0.0"
+  - type: textarea
+    id: output
+    attributes:
+      label: Test output
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context

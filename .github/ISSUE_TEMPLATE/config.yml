@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Protocol specification (v1)
+    url: https://github.com/Apilize/apilize-protocol/blob/main/spec/v1/protocol.yaml
+    about: Read the current protocol definition before filing.
+  - name: Command documentation
+    url: https://github.com/Apilize/apilize-protocol/tree/main/spec/v1/commands
+    about: Per-command behaviour (spec, ui, i18n, validate, run, export).
