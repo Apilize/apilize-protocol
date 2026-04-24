@@ -4,11 +4,16 @@ This file provides guidance to Claude Code when working in this repository.
 
 ## Repository Overview
 
-This is the **Apilize Protocol** repository -- the PUBLIC specification for the interface between the Apilize platform and financial models.
+This is the **Apilize Protocol** repository -- the specification for the interface between the Apilize platform and financial models.
 
-## IMPORTANT: This repo is PUBLIC
+## IMPORTANT: Public-ready (currently private)
 
-Never add proprietary business logic, client information, internal implementation details, or credentials. This is an open protocol specification available to anyone.
+This repo is **private on GitHub today**, but its long-term intent is to become a public open protocol specification (per ADR-002). Treat its contents as if they were already public:
+
+- Never add proprietary business logic, client information, internal implementation details, or credentials.
+- Anything committed here should be safe to open-source at any point without post-hoc review.
+
+Switching to public will be a deliberate decision (license review, client agreements). Until then, assume a future commit-log audit — don't rely on privacy as a safety net.
 
 ## Structure
 
