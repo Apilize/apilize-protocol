@@ -1,0 +1,15 @@
+name: Add new issues to Apilize Backlog
+
+on:
+  issues:
+    types: [opened, reopened, transferred]
+
+jobs:
+  add-to-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/add-to-project@v1
+        with:
+          project-url: https://github.com/orgs/Apilize/projects/2
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
+
