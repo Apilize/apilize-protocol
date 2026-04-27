@@ -1,0 +1,16 @@
+# apilize-protocol — Drydock per-repo overlay.
+# Cross-cutting Apilize config (GitHub Project, area_to_repo, raw filters,
+# worktree convention) is inherited from <user>/.drydock/config.yaml or
+# applied via apilize-hub's overlay when commands run from the hub.
+# This file declares only protocol-specific concerns.
+
+release:
+  # Apilize Protocol release sequence: tests → conformance suite → cross-model parity.
+  # /conformance and /parity are project-local commands at .claude/commands/.
+  gates:
+    - /dd:build:test
+    - /conformance
+    - /parity
+
+  # Default to dry-run so the long protocol gates do not run accidentally.
+  dry_run_default: true
