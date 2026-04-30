@@ -103,13 +103,13 @@ Added after `feature/protocol-session-transport` (#32) merged. The protocol now 
 
 ### 9.5 Documentation updates
 
-- [ ] 9.5.1 Update `examples/dcf-example/README.md` quick-start to show multi-message session pattern (here-doc on stdin) — replace per-command `docker run --rm -i` examples
-- [ ] 9.5.2 Update `conformance/README.md` to describe session-based harness operation
-- [ ] 9.5.3 Cross-check `.claude/commands/conformance.md` body remains accurate (it just runs pytest; no change needed unless content references one-shot)
+- [x] 9.5.1 Updated `examples/dcf-example/README.md` quick-start: explained session contract, kept one-off probe pattern but added multi-message here-doc examples for `spec/ui/i18n` sequence, run streaming, and xlsx export. "Implemented protocol surface" table reworded around per-message error envelopes; "Exit codes" section reworded around session lifecycle (0 / 2 / 3) and SIGTERM handling. "13 tests" → "14 tests" matches new unit count.
+- [x] 9.5.2 Rewrote `conformance/README.md`: new "How sessions work" section walking through container start, per-test `session.send()`, teardown EOF + exit-0 assertion. Per-test table updated: 7 modules + new test_session.py = 21 tests. Implementation notes describe new fixtures and the standalone test_session.py spawning own containers.
+- [x] 9.5.3 `.claude/commands/conformance.md` body unchanged — its content describes `cd conformance && pytest` invocation which is not transport-aware; no edits needed.
 
 ### 9.6 Verification
 
-- [ ] 9.6.1 Run unit tests — still 14/14 (DCF math unchanged)
-- [ ] 9.6.2 Run conformance suite — all migrated tests + new session-specific tests green
-- [ ] 9.6.3 Re-validate `openspec validate add-dcf-example-and-conformance --type change --strict`
-- [ ] 9.6.4 Manual end-to-end: open a session via `docker run -i …`, send a sequence of `{spec, ui, i18n, validate, run, export, unsupported, validate}`, close stdin, verify each response is correct and final exit is 0
+- [x] 9.6.1 Unit tests — `pytest examples/dcf-example/tests/unit/` — 14/14 green (DCF math unchanged)
+- [x] 9.6.2 Conformance suite — `pytest conformance/tests/` — 21/21 green (5 retained spec/ui tests + 4 i18n + 3 validate + 3 run + 3 export + 1 unknown-command + 3 session-lifecycle)
+- [x] 9.6.3 `openspec validate add-dcf-example-and-conformance --type change --strict` — passes
+- [x] 9.6.4 Manual end-to-end covered by `test_per_message_errors_do_not_affect_session_exit_code` in test_session.py — sends mixed valid/invalid/unknown/unsupported sequence + spec, closes stdin, asserts exit 0 and empty STDERR

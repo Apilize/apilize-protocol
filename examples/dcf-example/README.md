@@ -18,45 +18,66 @@ Build the image:
 docker build -t apilize-dcf-example:latest .
 ```
 
-Send a JSON message on STDIN, read JSON on STDOUT:
+The container runs as a **long-running session** (per the protocol-transport
+contract): one `docker run -i …` accepts a stream of JSON messages on
+STDIN, one per line, and emits responses on STDOUT in input order. The
+container exits when STDIN closes.
+
+### One-off probe
+
+You can still pipe a single message and let the natural EOF after `echo`
+end the session:
 
 ```bash
 echo '{"type":"spec"}' | docker run --rm -i apilize-dcf-example:latest
 echo '{"type":"i18n","locale":"de"}' | docker run --rm -i apilize-dcf-example:latest
 ```
 
-Run the calculation (streams progress + a final result line as JSONL):
+Each invocation pays Python startup cost. For real orchestrators, use the
+session pattern below.
+
+### Multi-message session
+
+Send several messages in sequence and watch responses come back in order:
 
 ```bash
-echo '{
-  "type": "run",
-  "input": {
-    "property_name": "Office Plaza",
-    "units": [
-      {"name": "Floor 1", "monthly_rent_eur": 12000},
-      {"name": "Floor 2", "monthly_rent_eur": 15000}
-    ],
-    "assumptions": {
-      "holding_period_years": 5,
-      "discount_rate": 0.08,
-      "op_ex_ratio": 0.30,
-      "exit_cap_rate": 0.06
-    }
-  }
-}' | docker run --rm -i apilize-dcf-example:latest
+docker run --rm -i apilize-dcf-example:latest <<'EOF'
+{"type":"spec"}
+{"type":"ui"}
+{"type":"i18n","locale":"en"}
+EOF
 ```
 
-Export an Excel workbook with **live formulas** (mount a host directory so
-the file lands on your filesystem):
+Output (one line per response):
+
+```
+{"name":"dcf-example","version":"1.0.0", … }
+{"groups":[…], "fieldOverrides":{…}}
+{"locale":"en","strings":{…}}
+```
+
+The container exits with code 0 when the here-doc ends.
+
+### Run the calculation (streams JSONL)
+
+```bash
+docker run --rm -i apilize-dcf-example:latest <<'EOF'
+{"type":"run","input":{"property_name":"Office Plaza","units":[{"name":"Floor 1","monthly_rent_eur":12000},{"name":"Floor 2","monthly_rent_eur":15000}],"assumptions":{"holding_period_years":5,"discount_rate":0.08,"op_ex_ratio":0.30,"exit_cap_rate":0.06,"purchase_price_eur":3500000}}}
+EOF
+```
+
+Yields zero or more `{"type":"progress",…}` lines, then exactly one
+`{"type":"result","data":{…}}` line, then the container exits.
+
+### Export with live Excel formulas
+
+Mount a host directory so the produced file lands on your filesystem:
 
 ```bash
 mkdir -p out && chmod 777 out
-echo '{
-  "type": "export",
-  "input": { ... same as above ... },
-  "outputPath": "/export/report.xlsx",
-  "format": "xlsx"
-}' | docker run --rm -i -v "$PWD/out:/export" apilize-dcf-example:latest
+docker run --rm -i -v "$PWD/out:/export" apilize-dcf-example:latest <<'EOF'
+{"type":"export","input":{"property_name":"Office Plaza","units":[{"name":"Floor 1","monthly_rent_eur":12000},{"name":"Floor 2","monthly_rent_eur":15000}],"assumptions":{"holding_period_years":5,"discount_rate":0.08,"op_ex_ratio":0.30,"exit_cap_rate":0.06,"purchase_price_eur":3500000}},"outputPath":"/export/report.xlsx","format":"xlsx"}
+EOF
 
 open out/report.xlsx
 ```
@@ -73,7 +94,7 @@ examples/dcf-example/
 ├── pyproject.toml
 ├── README.md                  ← you are here
 ├── model/
-│   ├── __main__.py            ← STDIN read → dispatch → STDOUT/STDERR write
+│   ├── __main__.py            ← session loop: STDIN-readline → dispatch → STDOUT
 │   ├── commands.py            ← REGISTRY: type → handler function
 │   ├── dcf.py                 ← pure-function DCF math + dataclasses
 │   ├── validate.py            ← jsonschema validation
@@ -92,17 +113,21 @@ examples/dcf-example/
 
 ## Implemented protocol surface
 
-| Command   | Behavior                                                                            |
-|-----------|-------------------------------------------------------------------------------------|
-| `spec`    | Returns metadata, inputSchema, outputSchema, ontologyRefs, en+de locales, xlsx+json formats. |
-| `ui`      | Returns two field groups (`property`, `assumptions`) with i18n labels and slider hints. |
-| `i18n`    | Returns flat key-value strings for `en` or `de`. Unsupported locale → exit 3.      |
-| `validate`| jsonschema check; exit 0 + `{valid:true,errors:[]}` or exit 1 + structured errors. |
-| `run`     | Streams JSONL: 3 progress lines + 1 final `{type:"result",data:{...}}`. Validates first; exit 1 on validation failure. |
-| `export`  | Writes file at `outputPath` in `xlsx` or `json` format. Unknown format → exit 3.   |
+| Command   | Response on STDOUT                                                                   |
+|-----------|--------------------------------------------------------------------------------------|
+| `spec`    | Single line — metadata, inputSchema, outputSchema, ontologyRefs, en+de, xlsx+json.   |
+| `ui`      | Single line — two field groups (`property`, `assumptions`) with i18n labels and slider hints. |
+| `i18n`    | Single line — flat key-value strings for `en` or `de`. Unsupported locale → per-message error envelope `{"type":"error","code":"UNSUPPORTED_LOCALE", …}`, session continues. |
+| `validate`| Single line `{valid: …, errors: […]}`. Both outcomes are normal responses; the session continues. |
+| `run`     | JSONL stream: zero or more `{"type":"progress",…}` lines + one final `{"type":"result","data":{…}}`. Invalid input → single-line `{valid:false, errors:[…]}` (no stream). |
+| `export`  | Single line — writes file at `outputPath` in `xlsx` or `json` format. Unknown format → per-message error `{"type":"error","code":"UNSUPPORTED_FORMAT", …}`. |
 
-Exit codes: 0 success, 1 validation failure, 2 runtime error, 3 input error.
-Errors are written to STDERR as JSON validating against `error.schema.json`.
+Per-message errors stay on STDOUT; the session continues. Process exit
+codes describe **session lifecycle**: `0` clean (EOF or graceful SIGTERM),
+`2` mid-session fatal runtime, `3` malformed first-message framing.
+
+The container handles SIGTERM gracefully — `docker stop` lets the in-flight
+message finish before exiting.
 
 ## What is missing for production
 
@@ -133,7 +158,7 @@ pip install -e .[dev]
 pytest tests/
 ```
 
-13 tests, all without Docker.
+14 tests, all without Docker.
 
 ## Running the conformance suite against this image
 
