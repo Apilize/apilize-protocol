@@ -8,14 +8,14 @@
 
 ## 2. DCF math (pure functions, unit-testable)
 
-- [ ] 2.1 Implement `model/dcf.py` dataclasses (`Unit`, `PropertyInput`, `Assumptions`, `CashFlow`, `DCFResult`)
-- [ ] 2.2 Implement `dcf.gross_rent_annual(units) -> float`
-- [ ] 2.3 Implement `dcf.noi(gross_rent, op_ex_ratio) -> float`
-- [ ] 2.4 Implement `dcf.cash_flows(input: PropertyInput) -> list[CashFlow]`
-- [ ] 2.5 Implement `dcf.terminal_value(noi_final, exit_cap_rate) -> float`
-- [ ] 2.6 Implement `dcf.npv(cash_flows, discount_rate, terminal_value) -> float`
-- [ ] 2.7 Implement `dcf.irr(cash_flows, terminal_value, initial_outlay) -> float | None` with Newton-Raphson, 100-iteration cap, returns `None` on non-convergence
-- [ ] 2.8 Write `tests/unit/test_dcf.py` covering: NPV reference value, IRR convergence, IRR non-convergence returns None, NOI arithmetic, cash flow length matches holding period — all with GIVEN/WHEN/THEN docstrings
+- [x] 2.1 Implement `model/dcf.py` dataclasses (`Unit`, `PropertyInput`, `Assumptions`, `CashFlow`, `DCFResult`)
+- [x] 2.2 Implement `dcf.gross_rent_annual(units) -> float`
+- [x] 2.3 Implement `dcf.noi(gross_rent, op_ex_ratio) -> float`
+- [x] 2.4 Implement `dcf.cash_flows(input: PropertyInput) -> list[CashFlow]`
+- [x] 2.5 Implement `dcf.terminal_value(noi_final, exit_cap_rate) -> float`
+- [x] 2.6 Implement `dcf.npv(cash_flows, discount_rate, terminal_value) -> float`
+- [x] 2.7 Implement `dcf.irr(cash_flows, terminal_value, initial_outlay) -> float | None` with Newton-Raphson, 100-iteration cap, returns `None` on non-convergence
+- [x] 2.8 Write `tests/unit/test_dcf.py` covering: NPV reference value, IRR convergence, IRR non-convergence returns None, NOI arithmetic, cash flow length matches holding period — all with GIVEN/WHEN/THEN docstrings
 
 ## 3. Validation and command handlers
 
