@@ -73,11 +73,11 @@ Added after `feature/protocol-session-transport` (#32) merged. The protocol now 
 
 ### 9.1 Refactor model entry point
 
-- [ ] 9.1.1 Rewrite `examples/dcf-example/model/__main__.py` from `sys.stdin.read()` (one-shot) to a session loop reading `for line in sys.stdin:` until EOF
-- [ ] 9.1.2 Install a SIGTERM handler that sets a flag the loop checks between messages, exiting cleanly with code 0
-- [ ] 9.1.3 Remove per-command exit codes (1 for validate failure, 3 for unknown command / unsupported locale / unsupported format). Replace with per-message error responses on STDOUT (`type: "error"` envelope or `{valid: false}` for validate). Process exits 0 on EOF, 2 on fatal mid-session runtime, 3 on session-init failure
-- [ ] 9.1.4 Empty/whitespace-only input lines are silently skipped (heartbeat-friendly per the protocol-transport spec)
-- [ ] 9.1.5 Verify lru_cache on `_spec_yaml`, `_ui_yaml`, `_i18n_yaml` actually pays off across messages now (read once per session, not once per message)
+- [x] 9.1.1 Rewrite `examples/dcf-example/model/__main__.py` from `sys.stdin.read()` (one-shot) to a session loop reading lines until EOF via `iter(sys.stdin.readline, "")`
+- [x] 9.1.2 Install a SIGTERM handler that sets a `_shutdown_requested` flag the loop checks between messages, exiting cleanly with code 0
+- [x] 9.1.3 Per-command exit codes removed. UNKNOWN_COMMAND / UNSUPPORTED_LOCALE / UNSUPPORTED_FORMAT / INPUT_ERROR / RUNTIME_ERROR now emit `{type: "error", code, message, details}` on STDOUT and the session continues. InputValidationError emits the ValidateResponse on STDOUT. Process exits 0 on EOF, 2 on session-fatal exception in the per-message safety net, 3 on session-init malformed framing
+- [x] 9.1.4 Empty/whitespace-only input lines are silently skipped (heartbeat-friendly per the protocol-transport spec)
+- [x] 9.1.5 lru_cache on `_spec_yaml`, `_ui_yaml`, `_i18n_yaml` is unchanged in commands.py — now meaningfully amortized across messages within a session (was a no-op for one-shot)
 
 ### 9.2 Refactor conformance harness for session reuse
 
