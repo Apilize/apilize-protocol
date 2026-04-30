@@ -19,11 +19,11 @@
 
 ## 3. Validation and command handlers
 
-- [ ] 3.1 Implement `model/validate.py`: load `inputSchema` from `data/spec.yaml`, run `jsonschema.validate`, map errors into `ValidationError` dicts (path/code/message/severity)
-- [ ] 3.2 Implement `model/commands.py` with one function per command (`handle_spec`, `handle_ui`, `handle_i18n`, `handle_validate`, `handle_run`, `handle_export`)
-- [ ] 3.3 Implement command dispatch dict `REGISTRY` in `commands.py` mapping type strings to handler functions
-- [ ] 3.4 Implement `handle_run` to emit three progress lines (loading / calculating / finalizing) followed by a result line, calling `validate.py` first and exiting with code 1 on failure
-- [ ] 3.5 Implement `handle_i18n` to load `data/i18n/{locale}.yaml`; raise sentinel for unsupported locale (dispatcher converts to exit 3)
+- [x] 3.1 Implement `model/validate.py`: load `inputSchema` from `data/spec.yaml`, run `jsonschema.validate`, map errors into `ValidationError` dicts (path/code/message/severity)
+- [x] 3.2 Implement `model/commands.py` with one function per command (`handle_spec`, `handle_ui`, `handle_i18n`, `handle_validate`, `handle_run`, `handle_export`)
+- [x] 3.3 Implement command dispatch dict `REGISTRY` in `commands.py` mapping type strings to handler functions
+- [x] 3.4 Implement `handle_run` to emit three progress lines (loading / calculating / finalizing) followed by a result line, calling `validate.py` first and exiting with code 1 on failure
+- [x] 3.5 Implement `handle_i18n` to load `data/i18n/{locale}.yaml`; raise sentinel for unsupported locale (dispatcher converts to exit 3)
 
 ## 4. Export writers
 
