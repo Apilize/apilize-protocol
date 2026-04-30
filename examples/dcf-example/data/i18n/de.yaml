@@ -1,0 +1,27 @@
+locale: de
+strings:
+  # Group labels
+  ui.group.property: "Liegenschaft"
+  ui.group.assumptions: "DCF-Annahmen"
+
+  # Field placeholders / help
+  ui.field.property_name.placeholder: "z.B. Bürohaus am Ring"
+  ui.field.property_name.help: "Name der Liegenschaft, der in Berichten erscheint."
+  ui.field.holding_period_years.help: "Haltedauer der Investition bis zum Exit (Jahre)."
+  ui.field.discount_rate.help: "Diskontierungssatz für die projizierten Cashflows."
+  ui.field.op_ex_ratio.help: "Bewirtschaftungskosten als Anteil der Bruttomiete (0,0 – 1,0)."
+  ui.field.exit_cap_rate.help: "Kapitalisierungssatz zur Berechnung des Restwertes."
+
+  # Result-field labels
+  result.npv: "Kapitalwert (EUR)"
+  result.irr: "Interner Zinsfuß"
+  result.terminal_value: "Restwert (EUR)"
+  result.cash_flows: "Jährliche Cashflows"
+  result.cash_flow.year: "Jahr"
+  result.cash_flow.noi: "Reinertrag"
+  result.cash_flow.dcf: "Diskontierter Cashflow"
+
+  # Validation error codes
+  error.REQUIRED: "Pflichtfeld."
+  error.OUT_OF_RANGE: "Wert liegt außerhalb des zulässigen Bereichs."
+  error.TYPE_MISMATCH: "Wert hat den falschen Typ."

@@ -1,10 +1,10 @@
 ## 1. Skeleton and metadata files
 
-- [ ] 1.1 Create directory tree under `examples/dcf-example/` (`Dockerfile`, `pyproject.toml`, `README.md`, `model/`, `data/`, `data/i18n/`, `tests/unit/`)
-- [ ] 1.2 Write `data/spec.yaml` with full SpecResponse content (name, version, protocolVersion, description, author, license, supportedLocales, supportedExportFormats, ontologyRefs, inputSchema, outputSchema)
-- [ ] 1.3 Write `data/ui.yaml` with two groups (`property`, `assumptions`) and field overrides
-- [ ] 1.4 Write `data/i18n/en.yaml` covering every i18n key referenced by `ui.yaml` plus result-field labels
-- [ ] 1.5 Write `data/i18n/de.yaml` mirroring the same key set in German
+- [x] 1.1 Create directory tree under `examples/dcf-example/` (`Dockerfile`, `pyproject.toml`, `README.md`, `model/`, `data/`, `data/i18n/`, `tests/unit/`)
+- [x] 1.2 Write `data/spec.yaml` with full SpecResponse content (name, version, protocolVersion, description, author, license, supportedLocales, supportedExportFormats, ontologyRefs, inputSchema, outputSchema)
+- [x] 1.3 Write `data/ui.yaml` with two groups (`property`, `assumptions`) and field overrides
+- [x] 1.4 Write `data/i18n/en.yaml` covering every i18n key referenced by `ui.yaml` plus result-field labels
+- [x] 1.5 Write `data/i18n/de.yaml` mirroring the same key set in German
 
 ## 2. DCF math (pure functions, unit-testable)
 

@@ -1,0 +1,31 @@
+groups:
+  - key: property
+    label: ui.group.property
+    fields:
+      - property_name
+      - units
+
+  - key: assumptions
+    label: ui.group.assumptions
+    fields:
+      - assumptions.holding_period_years
+      - assumptions.discount_rate
+      - assumptions.op_ex_ratio
+      - assumptions.exit_cap_rate
+
+fieldOverrides:
+  property_name:
+    placeholder: ui.field.property_name.placeholder
+    helpText: ui.field.property_name.help
+  assumptions.holding_period_years:
+    widget: slider
+    helpText: ui.field.holding_period_years.help
+  assumptions.discount_rate:
+    widget: slider
+    helpText: ui.field.discount_rate.help
+  assumptions.op_ex_ratio:
+    widget: slider
+    helpText: ui.field.op_ex_ratio.help
+  assumptions.exit_cap_rate:
+    widget: slider
+    helpText: ui.field.exit_cap_rate.help
