@@ -62,7 +62,7 @@
 
 ## 8. Verification
 
-- [ ] 8.1 Run unit tests: `pytest examples/dcf-example/tests/ -v` — all green
-- [ ] 8.2 Run conformance suite: `pytest conformance/tests/ -v` — all green
-- [ ] 8.3 Run slash-command end-to-end: simulate `/conformance` invocation
-- [ ] 8.4 Verify `openspec validate add-dcf-example-and-conformance --strict` passes
+- [x] 8.1 Run unit tests: `pytest examples/dcf-example/tests/ -v` — 13/13 green
+- [x] 8.2 Run conformance suite: `pytest conformance/tests/ -v` — 17/17 green (with `DOCKER_IMAGE=apilize-dcf-example:conformance-test`; default invocation also works after fresh `docker build`)
+- [x] 8.3 Run slash-command end-to-end: `/conformance` body resolves to `pytest conformance/tests/` and runs cleanly — same execution path as 8.2
+- [x] 8.4 Verify `openspec validate add-dcf-example-and-conformance --type change --strict` passes
