@@ -29,6 +29,12 @@ class Assumptions:
     discount_rate: float
     op_ex_ratio: float
     exit_cap_rate: float
+    # Optional purchase price (EUR). When provided, compute() returns a real
+    # IRR by solving for the rate that zeros NPV(rate) - purchase_price.
+    # When omitted, IRR is reported as None — the example does not invent a
+    # synthetic outlay to fabricate a number, since the resulting IRR would
+    # be either trivial or misleading.
+    purchase_price_eur: float | None = None
 
 
 @dataclass(frozen=True)
@@ -141,13 +147,20 @@ def irr(
     if not undiscounted_cash_flows and terminal_value_eur <= 0:
         return None
 
+    cfs = tuple(undiscounted_cash_flows)
     rate = 0.10  # initial guess: 10%
     for _ in range(max_iter):
-        f = _npv_at(rate, tuple(undiscounted_cash_flows), terminal_value_eur) - initial_outlay
+        # Bounds-check BEFORE invoking _npv_at — any of the three (1+rate)**y
+        # divisions inside that helper would raise ZeroDivisionError if rate
+        # reached -1.0 from a divergent path.
+        if rate <= -0.99 or rate > 10.0:
+            return None
+
+        f = _npv_at(rate, cfs, terminal_value_eur) - initial_outlay
         # Numerical derivative via central differences, fixed step.
         h = 1e-5
-        f_plus = _npv_at(rate + h, tuple(undiscounted_cash_flows), terminal_value_eur) - initial_outlay
-        f_minus = _npv_at(rate - h, tuple(undiscounted_cash_flows), terminal_value_eur) - initial_outlay
+        f_plus = _npv_at(rate + h, cfs, terminal_value_eur) - initial_outlay
+        f_minus = _npv_at(rate - h, cfs, terminal_value_eur) - initial_outlay
         derivative = (f_plus - f_minus) / (2 * h)
         if abs(derivative) < 1e-12:
             return None
@@ -155,24 +168,28 @@ def irr(
         if abs(new_rate - rate) < tolerance:
             return new_rate
         rate = new_rate
-        if rate <= -0.99 or rate > 10.0:
-            return None
     return None
 
 
 def compute(prop: PropertyInput) -> DCFResult:
-    """Top-level convenience: compose all pure functions into a DCFResult."""
+    """Top-level convenience: compose all pure functions into a DCFResult.
+
+    IRR is only computed when ``prop.assumptions.purchase_price_eur`` is
+    provided; otherwise it is ``None``. See the Assumptions dataclass for why.
+    """
     cfs = cash_flows(prop)
     final_noi = cfs[-1].noi if cfs else 0.0
     tv = terminal_value(final_noi, prop.assumptions.exit_cap_rate)
     rate = prop.assumptions.discount_rate
 
-    # Default initial outlay: NPV at the discount rate (so IRR equals discount
-    # rate by construction for a pure yield model). Real-world inputs would pass
-    # a purchase price; the example surfaces NPV as the implicit outlay.
     npv_value = npv(cfs, rate, tv)
-    undiscounted = tuple(cf.noi for cf in cfs)
-    irr_value = irr(undiscounted, tv, initial_outlay=npv_value)
+
+    purchase_price = prop.assumptions.purchase_price_eur
+    if purchase_price is not None and purchase_price > 0:
+        undiscounted = tuple(cf.noi for cf in cfs)
+        irr_value = irr(undiscounted, tv, initial_outlay=purchase_price)
+    else:
+        irr_value = None
 
     return DCFResult(
         npv=npv_value,
@@ -180,3 +197,20 @@ def compute(prop: PropertyInput) -> DCFResult:
         terminal_value=tv,
         cash_flows=cfs,
     )
+
+
+def dcf_result_to_dict(result: DCFResult) -> dict:
+    """Serialize a DCFResult into the JSON shape expected by the protocol.
+
+    Single source of truth for ``run`` result payload and ``json`` export
+    output — both call this so adding a field to DCFResult cannot drift
+    between the two paths.
+    """
+    from dataclasses import asdict as _asdict
+
+    return {
+        "npv": result.npv,
+        "irr": result.irr,
+        "terminal_value": result.terminal_value,
+        "cash_flows": [_asdict(cf) for cf in result.cash_flows],
+    }

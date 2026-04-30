@@ -71,6 +71,13 @@ inputSchema:
           type: number
           minimum: 0.001
           maximum: 0.99
+        purchase_price_eur:
+          # Optional. When provided, IRR is computed by solving for the rate
+          # that zeros NPV(rate) - purchase_price. Omit to leave IRR null —
+          # the example does NOT invent a synthetic outlay (which would yield
+          # an IRR equal to the discount rate by construction).
+          type: number
+          minimum: 0
 
 outputSchema:
   type: object

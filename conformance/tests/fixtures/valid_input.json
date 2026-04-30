@@ -8,6 +8,7 @@
     "holding_period_years": 5,
     "discount_rate": 0.08,
     "op_ex_ratio": 0.30,
-    "exit_cap_rate": 0.06
+    "exit_cap_rate": 0.06,
+    "purchase_price_eur": 3500000
   }
 }

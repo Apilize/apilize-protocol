@@ -22,7 +22,8 @@ import traceback
 from typing import Any
 
 from .commands import (
-    RunValidationError,
+    InputValidationError,
+    MissingFieldError,
     UnsupportedFormatError,
     UnsupportedLocaleError,
     dispatch,
@@ -50,8 +51,11 @@ def main() -> int:
         _emit_error("INPUT_ERROR", "Could not parse STDIN as JSON.", {"reason": str(exc)})
         return 3
 
-    if not isinstance(msg, dict) or "type" not in msg:
-        _emit_error("INPUT_ERROR", "Message must be a JSON object with a 'type' field.")
+    if not isinstance(msg, dict) or not isinstance(msg.get("type"), str):
+        _emit_error(
+            "INPUT_ERROR",
+            "Message must be a JSON object with a non-empty string 'type' field.",
+        )
         return 3
 
     try:
@@ -92,9 +96,17 @@ def main() -> int:
             {"format": exc.args[0]},
         )
         return 3
-    except RunValidationError as exc:
-        # validate-on-run failure: emit the ValidateResponse on stdout (so the
-        # platform can read structured errors) and exit 1.
+    except MissingFieldError as exc:
+        _emit_error(
+            "INPUT_ERROR",
+            f"Required field {exc.args[0]!r} is missing or has an invalid type.",
+            {"field": exc.args[0]},
+        )
+        return 3
+    except InputValidationError as exc:
+        # validate-on-run / validate-on-export failure: emit the
+        # ValidateResponse on stdout (so the platform can read structured
+        # errors) and exit 1.
         _emit_line(exc.response)
         return 1
     except Exception as exc:  # noqa: BLE001 — top-level safety net

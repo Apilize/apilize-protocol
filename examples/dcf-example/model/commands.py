@@ -13,7 +13,6 @@ and converts to exit code 3 with a structured stderr error.
 from __future__ import annotations
 
 from collections.abc import Generator, Iterable
-from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -26,6 +25,7 @@ from .dcf import (
     PropertyInput,
     Unit,
     compute,
+    dcf_result_to_dict,
 )
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -39,8 +39,16 @@ class UnsupportedFormatError(Exception):
     """Raised by handle_export when the requested format is not supported."""
 
 
-class RunValidationError(Exception):
-    """Raised by handle_run when the input fails JSON Schema validation.
+class MissingFieldError(Exception):
+    """Raised when a top-level message field is missing or has the wrong type.
+
+    Distinct from KeyError on `dispatch` (which signals an unknown command);
+    used inside handlers when a required parameter is absent or null.
+    """
+
+
+class InputValidationError(Exception):
+    """Raised by handle_run / handle_export when the input fails JSON Schema validation.
 
     Carries the same response payload that the ``validate`` command would have
     produced; the entry point emits it on STDOUT and exits with code 1.
@@ -49,6 +57,10 @@ class RunValidationError(Exception):
     def __init__(self, response: dict[str, Any]) -> None:
         super().__init__("input failed validation")
         self.response = response
+
+
+# Backwards-compat alias retained while older imports are migrated.
+RunValidationError = InputValidationError
 
 
 @lru_cache(maxsize=1)
@@ -101,6 +113,7 @@ def _to_property_input(payload: dict[str, Any]) -> PropertyInput:
         for u in payload["units"]
     )
     a = payload["assumptions"]
+    purchase_price = a.get("purchase_price_eur")
     return PropertyInput(
         property_name=payload["property_name"],
         units=units,
@@ -109,47 +122,62 @@ def _to_property_input(payload: dict[str, Any]) -> PropertyInput:
             discount_rate=float(a["discount_rate"]),
             op_ex_ratio=float(a["op_ex_ratio"]),
             exit_cap_rate=float(a["exit_cap_rate"]),
+            purchase_price_eur=float(purchase_price) if purchase_price is not None else None,
         ),
     )
 
 
-def _result_dict(prop: PropertyInput) -> dict[str, Any]:
-    res = compute(prop)
-    return {
-        "npv": res.npv,
-        "irr": res.irr,
-        "terminal_value": res.terminal_value,
-        "cash_flows": [asdict(cf) for cf in res.cash_flows],
-    }
+def _validate_or_raise(payload: Any) -> None:
+    """Run schema validation; raise InputValidationError on failure.
+
+    Shared by handle_run and handle_export so both protocol commands fail with
+    a structured ValidateResponse rather than a runtime exception when the
+    caller passes malformed input.
+    """
+    response = validate_module.validate(payload)
+    if not response["valid"]:
+        raise InputValidationError(response)
 
 
 def handle_run(msg: dict[str, Any]) -> Generator[dict[str, Any], None, None]:
     """Streaming handler: yields progress lines + a final result line.
 
     Runs schema validation before the calculation; on failure raises
-    :class:`RunValidationError` carrying the ValidateResponse-shaped payload.
+    :class:`InputValidationError` carrying the ValidateResponse-shaped payload.
     """
     payload = msg.get("input")
-    validate_response = validate_module.validate(payload)
-    if not validate_response["valid"]:
-        raise RunValidationError(validate_response)
+    _validate_or_raise(payload)
 
     yield {"type": "progress", "percent": 0, "message": "Loading input", "stage": "loading"}
     prop = _to_property_input(payload)
 
     yield {"type": "progress", "percent": 50, "message": "Computing DCF", "stage": "calculating"}
-    data = _result_dict(prop)
+    data = dcf_result_to_dict(compute(prop))
 
     yield {"type": "progress", "percent": 95, "message": "Finalizing", "stage": "finalizing"}
     yield {"type": "result", "data": data}
 
 
 def handle_export(msg: dict[str, Any]) -> dict[str, Any]:
+    """Export the DCF result to a file at outputPath in the requested format.
+
+    Like ``run``, validates ``input`` first and raises ``InputValidationError``
+    on failure (entry point converts to exit 1 with structured stdout response).
+    Distinguishes between unsupported format (raises ``UnsupportedFormatError``
+    → exit 3 with code ``UNSUPPORTED_FORMAT``) and missing/malformed
+    ``outputPath`` (raises ``MissingFieldError`` → exit 3 with code
+    ``INPUT_ERROR``) so the platform can react differently to each.
+    """
     fmt = msg.get("format")
     output_path = msg.get("outputPath")
     payload = msg.get("input")
-    if not isinstance(fmt, str) or not isinstance(output_path, str):
+
+    if not isinstance(fmt, str):
         raise UnsupportedFormatError(fmt)
+    if not isinstance(output_path, str) or not output_path:
+        raise MissingFieldError("outputPath")
+
+    _validate_or_raise(payload)
 
     # Lazy import keeps openpyxl off the import path for non-export commands.
     from . import export_json, export_xlsx

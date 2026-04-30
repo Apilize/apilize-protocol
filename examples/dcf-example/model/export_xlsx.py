@@ -17,12 +17,15 @@ fails loudly at write-time, never silently in the resulting workbook.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook
 
 from .dcf import PropertyInput, gross_rent_annual
+
+_CELL_REF_RE = re.compile(r"^([A-Z]+)(\d+)$")
 
 # --- Cell layout -----------------------------------------------------------
 # All formula strings reference these constants; never hardcode addresses
@@ -49,8 +52,18 @@ LAYOUT: dict[str, Any] = {
 
 
 def _abs(sheet: str, cell: str) -> str:
-    """Build an absolute cross-sheet reference string for a formula."""
-    return f"{sheet}!${cell[0]}${cell[1:]}"
+    """Build an absolute cross-sheet reference string for a formula.
+
+    Splits ``cell`` into its column letters and row number with a strict regex
+    so multi-letter columns (``AA``, ``AB``, …) work correctly and a malformed
+    address fails loudly at write-time rather than producing a silently broken
+    formula like ``$A$A2``.
+    """
+    match = _CELL_REF_RE.match(cell)
+    if match is None:
+        raise ValueError(f"invalid cell address {cell!r}")
+    col, row = match.groups()
+    return f"{sheet}!${col}${row}"
 
 
 def write(prop: PropertyInput, output_path: str) -> int:

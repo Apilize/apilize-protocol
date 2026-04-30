@@ -29,6 +29,7 @@ def _sample_property(
     discount_rate: float = 0.08,
     op_ex_ratio: float = 0.30,
     exit_cap_rate: float = 0.06,
+    purchase_price_eur: float | None = None,
 ) -> PropertyInput:
     return PropertyInput(
         property_name="Test Plaza",
@@ -38,6 +39,7 @@ def _sample_property(
             discount_rate=discount_rate,
             op_ex_ratio=op_ex_ratio,
             exit_cap_rate=exit_cap_rate,
+            purchase_price_eur=purchase_price_eur,
         ),
     )
 
@@ -227,10 +229,11 @@ def test_irr_returns_none_for_non_positive_initial_outlay() -> None:
 
 def test_compute_returns_dcf_result_with_all_fields() -> None:
     """
-    GIVEN a valid PropertyInput
+    GIVEN a valid PropertyInput without a purchase_price_eur assumption
     WHEN compute is invoked
     THEN the returned DCFResult has a finite npv, a tuple of CashFlow entries
-        of length holding_period_years, and a positive terminal_value
+        of length holding_period_years, a positive terminal_value, and
+        ``irr is None`` (because no purchase price was provided to anchor IRR)
     """
     prop = _sample_property(holding_period_years=5)
     result = compute(prop)
@@ -239,3 +242,18 @@ def test_compute_returns_dcf_result_with_all_fields() -> None:
     assert len(result.cash_flows) == 5
     assert all(isinstance(cf, CashFlow) for cf in result.cash_flows)
     assert result.terminal_value > 0.0
+    assert result.irr is None
+
+
+def test_compute_with_purchase_price_returns_finite_irr() -> None:
+    """
+    GIVEN a valid PropertyInput with a positive purchase_price_eur in the
+        assumptions
+    WHEN compute is invoked
+    THEN the returned DCFResult has a finite irr value strictly between -1.0
+        and 1.0 (rather than None)
+    """
+    prop = _sample_property(holding_period_years=5, purchase_price_eur=1_500_000.0)
+    result = compute(prop)
+    assert result.irr is not None
+    assert -1.0 < result.irr < 1.0
