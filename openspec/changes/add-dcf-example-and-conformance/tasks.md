@@ -81,25 +81,25 @@ Added after `feature/protocol-session-transport` (#32) merged. The protocol now 
 
 ### 9.2 Refactor conformance harness for session reuse
 
-- [ ] 9.2.1 Rewrite `conformance/tests/conftest.py`: replace `run_command(msg)` (which called `docker run --rm -i` per message) with a session-scoped fixture that opens a single long-running `docker run -i` subprocess, holds STDIN open, and exposes a `session.send(msg) → response` method
-- [ ] 9.2.2 Implement response reading: for `run` command, read until terminal `{type: "result"}` line; for all others, read exactly one line
-- [ ] 9.2.3 Add session teardown that closes STDIN, waits for container exit, and asserts exit code 0 (covers the new "session ends cleanly" requirement)
-- [ ] 9.2.4 Volume mounts (used by export tests) declared at container start, not per-message
-- [ ] 9.2.5 Preserve `DOCKER_IMAGE` env-var parameterization
+- [x] 9.2.1 Rewrote `conformance/tests/conftest.py`: replaced `run_command(msg)` per-call helper with a session-scoped `Session` class exposing `send(msg, *, streaming=False) → CommandResult`. One `docker run -i` per pytest session.
+- [x] 9.2.2 Response reading: for `streaming=True` (the run command), reads until terminal `{type:"result"}` line; for non-streaming, reads exactly one non-empty line. Both record malformed-JSON lines on `CommandResult.stdout_malformed` rather than silently dropping them.
+- [x] 9.2.3 Session teardown closes STDIN, waits up to 10s for container exit, asserts exit code 0 (raises with stderr text on mismatch). This covers the "session ends cleanly" requirement.
+- [x] 9.2.4 Volume mount for export tests declared once at container start: a session-scoped `host_export_dir` fixture is mounted at `CONTAINER_EXPORT_DIR=/export`. Export tests use distinct filenames so they don't interfere across the session.
+- [x] 9.2.5 `DOCKER_IMAGE` env var preserved — when set, the build step is skipped.
 
 ### 9.3 Update existing tests for session semantics
 
-- [ ] 9.3.1 `test_validate.py::test_validate_reports_errors_for_invalid_input` — drop exit-code-1 assertion; assert response is `{valid: false, errors: [...]}` and the session continues (next call works)
-- [ ] 9.3.2 `test_run.py::test_run_invalid_input_exits_one` — rename to `test_run_invalid_input_returns_validate_response`; assert single-line response (NOT a stream) and session continuation
-- [ ] 9.3.3 `test_unknown_command.py::test_unknown_command_exits_three_with_structured_error` — rework: assert per-message `{type: "error", code: "UNKNOWN_COMMAND"}` on STDOUT, container does not exit, subsequent valid command works
-- [ ] 9.3.4 `test_i18n.py::test_i18n_unsupported_locale_exits_three` — rework: assert per-message error response, session continues
-- [ ] 9.3.5 `test_export.py::test_export_unknown_format_exits_three` — same: per-message error response, session continues
+- [x] 9.3.1 `test_validate.py::test_validate_reports_errors_for_invalid_input` — drops exit-code assertion; asserts `response["valid"] is False` and validates against `validate.schema.json`. New `test_validate_session_continues_after_invalid_input` proves the session keeps serving.
+- [x] 9.3.2 `test_run.py::test_run_invalid_input_exits_one` renamed to `test_run_invalid_input_returns_validate_response`. Calls `send(..., streaming=False)` because the server replies single-line for invalid input. Asserts session continuation by issuing a follow-up `spec`.
+- [x] 9.3.3 `test_unknown_command.py::test_unknown_command_exits_three_with_structured_error` reworked into `test_unknown_command_returns_per_message_error_response`. Asserts `response["type"] == "error"`, code matches SCREAMING_SNAKE pattern, follow-up `spec` succeeds.
+- [x] 9.3.4 `test_i18n.py::test_i18n_unsupported_locale_exits_three` reworked into `test_i18n_unsupported_locale_returns_per_message_error`. Asserts the type:"error" envelope, validates the payload (sans `type`) against `error.schema.json`, follow-up `i18n en` succeeds.
+- [x] 9.3.5 `test_export.py::test_export_unknown_format_exits_three` reworked into `test_export_unknown_format_returns_per_message_error`. Same pattern.
 
 ### 9.4 Add session-specific tests
 
-- [ ] 9.4.1 `test_session.py::test_session_handles_multiple_messages` — pipe two consecutive valid messages, verify two responses in input order, container alive between
-- [ ] 9.4.2 `test_session.py::test_session_exits_zero_on_stdin_eof` — close stdin, verify exit code 0 within docker grace period
-- [ ] 9.4.3 `test_session.py::test_per_message_errors_do_not_affect_session` — send a sequence of mixed valid + per-message-error commands, close stdin, verify exit code 0
+- [x] 9.4.1 `test_session.py::test_session_handles_multiple_messages_in_input_order` — pipes 3 messages on STDIN, asserts 3 responses in input order, then closes STDIN and asserts exit 0.
+- [x] 9.4.2 `test_session.py::test_session_exits_zero_on_stdin_eof` — sends one message, drains response, closes STDIN, asserts exit 0 within Docker grace period and STDERR is empty.
+- [x] 9.4.3 `test_session.py::test_per_message_errors_do_not_affect_session_exit_code` — sends 4 messages mixing valid+invalid+unknown+unsupported, asserts each per-message response is correct, asserts final exit 0 and empty STDERR.
 
 ### 9.5 Documentation updates
 

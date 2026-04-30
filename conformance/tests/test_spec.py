@@ -7,32 +7,30 @@ import re
 from .schemas import assert_valid
 
 
-def test_spec_returns_valid_response(run_command) -> None:
+def test_spec_returns_valid_response(session) -> None:
     """
-    GIVEN a compliant container
-    WHEN the `spec` command is invoked
+    GIVEN a compliant container in an active session
+    WHEN the `spec` command is sent
     THEN STDOUT contains a single JSON object validating against spec.schema.json
-      AND the process exits with code 0
-      AND STDERR is empty
+      AND no malformed JSON lines are produced
+      AND the container does NOT exit (the session continues)
     """
-    result = run_command({"type": "spec"})
+    result = session.send({"type": "spec"})
 
-    assert result.exit_code == 0, f"unexpected exit {result.exit_code}; stderr={result.stderr!r}"
-    assert result.stderr == "", f"expected empty stderr, got: {result.stderr!r}"
-    assert len(result.stdout_lines) == 1, f"expected single response line, got {len(result.stdout_lines)}"
-
-    response = result.stdout_lines[0]
-    assert_valid("spec.schema.json", response)
+    assert result.stdout_malformed == [], (
+        f"unexpected non-JSON stdout: {result.stdout_malformed!r}"
+    )
+    assert_valid("spec.schema.json", result.response)
 
 
-def test_spec_declares_required_protocol_fields(run_command) -> None:
+def test_spec_declares_required_protocol_fields(session) -> None:
     """
-    GIVEN a compliant container
-    WHEN the `spec` command is invoked
+    GIVEN a compliant container in an active session
+    WHEN the `spec` command is sent
     THEN the response includes the five protocol-mandated fields
       AND ontologyRefs entries match the canonical ontology://... pattern
     """
-    response = run_command({"type": "spec"}).last_stdout()
+    response = session.send({"type": "spec"}).response
 
     for field in ("name", "version", "protocolVersion", "inputSchema", "outputSchema"):
         assert field in response, f"missing required field: {field}"
