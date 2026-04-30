@@ -29,12 +29,16 @@ response:
       financial.group.label: "Financial Parameters"
       financial.holdingPeriod.help: "Investment holding period in years."
 
-exitCodes:
-  0: Localized strings returned successfully.
-  3: Unknown or unsupported locale requested.
+perMessageErrors:
+  - >
+    {type: "error", code: "UNSUPPORTED_LOCALE", …, details: {locale: "<requested>"}}
+    when the requested locale is not in the model's supportedLocales list.
+    The session continues; the orchestrator may issue another i18n request
+    with a supported locale.
 
 notes:
   - The platform should call 'spec' first to discover supportedLocales.
-  - If a locale is not supported the model exits with code 3.
   - String keys should match the labels and helpText referenced in the UI definition.
   - The strings map is flat — no nested objects.
+  - An unsupported locale does NOT terminate the session — it surfaces as a
+    per-message error response on STDOUT (see perMessageErrors above).

@@ -50,13 +50,23 @@ response:
           totalRent: 1250000
           occupancy: 0.95
 
-exitCodes:
-  0: Calculation completed successfully.
-  1: Input validation failed (model may optionally validate before running).
-  2: Runtime error during calculation.
+perMessageErrors:
+  - >
+    {valid: false, errors: [...]} as a single line (NOT a streaming
+    progress/result response) when input fails validation. The session
+    continues; the orchestrator may issue a corrected run.
+  - >
+    {type: "error", code: "RUNTIME_ERROR", …} as a single line if the
+    calculation itself raises an unrecoverable exception. The session
+    continues unless the exception is session-fatal (in which case the
+    container exits with code 2 after writing to STDERR).
 
 notes:
   - Output is JSON Lines — one JSON object per line, no trailing commas.
   - Progress lines are optional but recommended for long-running models.
   - The result data must conform to the outputSchema declared in the spec response.
   - The platform may kill the container if it exceeds a configured timeout.
+  - Process exit codes describe the SESSION lifecycle, not this command's
+    outcome (see protocol.yaml `exitCodes`). Validation or calculation
+    failures surface as per-message responses on STDOUT; the session
+    continues so the orchestrator can issue more requests.

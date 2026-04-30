@@ -3,41 +3,124 @@ protocol:
   version: "1.0.0"
   description: >
     Interface specification between the Apilize platform and financial models
-    running as Docker containers. Models receive JSON commands on STDIN and
-    respond with JSON (or JSON Lines) on STDOUT.
+    running as Docker containers. The platform drives a long-running session
+    over the container's STDIN/STDOUT streams, sending JSON messages and
+    reading JSON (or JSON Lines) responses until the session ends.
 
 transport:
   method: stdin/stdout
+  mode: session
   description: >
-    The platform sends a single JSON message to the container's STDIN.
-    The model reads that message, executes the command, and writes the
-    response to STDOUT. Errors are written to STDERR as structured JSON.
-  inputFormat: json
+    The platform launches the container and holds STDIN open for the duration
+    of a session. It sends one or more JSON messages — one per newline-
+    terminated line — to STDIN, and reads the corresponding response on
+    STDOUT after each. The container processes messages sequentially in input
+    order, emitting exactly one logical response per request before reading
+    the next message. The session ends when the platform closes STDIN
+    (graceful EOF) or sends SIGTERM (forcible).
+
+  inputFormat: jsonlines
   outputFormat: jsonlines
+
+  framing:
+    stdin: >
+      JSON Lines. Each input message is a single JSON document terminated
+      by a newline (LF, U+000A). One message = one line. Empty lines
+      (whitespace-only) are ignored, allowing keep-alive padding.
+      Embedded raw newlines within JSON string values are forbidden;
+      senders rely on standard JSON `\\n` escaping.
+    stdout: >
+      Single-line JSON for `spec`, `ui`, `i18n`, `validate`, `export`
+      responses. JSON Lines stream for `run` (zero or more
+      `{type: "progress", …}` lines followed by exactly one terminal
+      `{type: "result", …}` line). After the terminal response of any
+      command, the container is ready to read the next message.
+
+  requestResponsePairing: >
+    For every message accepted on STDIN, the container emits exactly one
+    logical response (single-line for non-streaming commands, one JSONL
+    stream terminated by a `result` line for `run`). The orchestrator
+    SHOULD wait for the response before sending the next message; the
+    container processes messages strictly in input order.
+
+  shutdown:
+    graceful: >
+      The platform closes its write-end of the container's STDIN. The
+      container's `readline()` returns the empty string (EOF); the
+      container finishes any in-flight message, flushes STDOUT, and
+      exits with code 0.
+    forcible: >
+      `docker stop` sends SIGTERM, then SIGKILL after the configured
+      grace period. The container SHOULD install a SIGTERM handler that
+      finishes the in-flight message and exits with code 0. Containers
+      that do not handle SIGTERM are killed by Docker after the grace
+      window.
+
+  errorReporting:
+    perMessage: >
+      Errors that pertain to a single command are reported on STDOUT as
+      that command's response, and the session continues:
+        • `validate` failure → `{valid: false, errors: [...]}`
+        • `run` with invalid input → single-line `{valid: false, errors: [...]}`
+          (NOT a streaming `progress`/`result` response)
+        • Unknown command, unsupported locale, unsupported export format,
+          or unhandled handler exception → single-line
+          `{type: "error", code: SCREAMING_SNAKE, message: "...", details: {...}}`
+          conforming to error.schema.json. The `type: "error"` field is the
+          discriminator that distinguishes a per-message error response from
+          a successful command response.
+    sessionFatal: >
+      STDERR is reserved for session-fatal conditions and human-readable
+      diagnostics: out-of-memory, unrecoverable handler exceptions that
+      bypass per-message reporting, malformed framing on the very first
+      message. The container exits with code 2 (mid-session) or 3
+      (session-init) after writing a structured error to STDERR.
+
   messageSchema:
     $ref: "schemas/message.schema.json"
   errorSchema:
     $ref: "schemas/error.schema.json"
 
 exitCodes:
+  description: >
+    Process exit codes describe the session's terminal state, NOT
+    per-command outcomes. Per-command errors are reported on STDOUT
+    inside the session (see transport.errorReporting.perMessage).
+
   0:
-    meaning: success
-    description: Command completed successfully.
-  1:
-    meaning: validation_error
+    meaning: clean_session
     description: >
-      Input validation failed. The validate command returns exit code 1
-      with a structured ValidateResponse body containing per-field errors.
+      Session terminated cleanly. The container received EOF on STDIN
+      (or SIGTERM during idle / mid-message with successful completion)
+      and exited normally.
   2:
-    meaning: runtime_error
+    meaning: fatal_runtime
     description: >
-      An error occurred during model execution (e.g. calculation failure,
-      resource exhaustion).
+      Mid-session fatal error that aborted the session — typically an
+      unrecoverable handler exception that bypassed per-message error
+      reporting, out-of-memory, or resource exhaustion. The container
+      should attempt to emit a structured error on STDERR before
+      terminating.
   3:
-    meaning: input_error
+    meaning: fatal_session_init
     description: >
-      The input message itself is malformed or references an unknown
-      command type.
+      Session never reached steady state — STDIN closed or unreadable
+      before any message could be processed, or the very first input
+      bytes were unparseable JSONL framing. Reserved for early-exit
+      diagnostics.
+
+example_session:
+  description: >
+    A minimal interaction sequence. Two messages on STDIN, two responses
+    on STDOUT, then a clean EOF. Newlines shown explicitly with `\\n`.
+  stdin: |
+    {"type":"spec"}\n
+    {"type":"i18n","locale":"en"}\n
+    <EOF>
+  stdout: |
+    {"name":"dcf-example","version":"1.0.0", … }\n
+    {"locale":"en","strings":{ … }}\n
+  exitCode: 0
 
 commands:
   spec:
@@ -48,7 +131,8 @@ commands:
       $ref: "schemas/spec.schema.json"
     documentation:
       $ref: "commands/spec.yaml"
-    exitCodes: [0, 2]
+    perMessageErrors:
+      - "{type: 'error', code: 'RUNTIME_ERROR', …} on internal failure"
 
   ui:
     description: Returns a declarative UI definition for the input form.
@@ -58,7 +142,8 @@ commands:
       $ref: "schemas/ui.schema.json"
     documentation:
       $ref: "commands/ui.yaml"
-    exitCodes: [0, 2]
+    perMessageErrors:
+      - "{type: 'error', code: 'RUNTIME_ERROR', …} on internal failure"
 
   i18n:
     description: Returns localized strings for the requested locale.
@@ -71,7 +156,8 @@ commands:
       $ref: "schemas/i18n.schema.json"
     documentation:
       $ref: "commands/i18n.yaml"
-    exitCodes: [0, 3]
+    perMessageErrors:
+      - "{type: 'error', code: 'UNSUPPORTED_LOCALE', …} for unsupported locales"
 
   validate:
     description: Validates input data and returns per-field errors.
@@ -84,12 +170,17 @@ commands:
       $ref: "schemas/validate.schema.json"
     documentation:
       $ref: "commands/validate.yaml"
-    exitCodes: [0, 1]
+    perMessageErrors:
+      - >
+        {valid: false, errors: [...]} for invalid input — this is the normal
+        response shape, not an error envelope. The session continues regardless.
 
   run:
     description: >
       Executes the model calculation. Streams progress updates and the
-      final result as JSON Lines on stdout.
+      final result as JSON Lines on stdout. On invalid input, replies
+      with a single-line {valid: false, errors: [...]} instead of
+      streaming, and the session continues.
     message:
       type: run
       params:
@@ -102,7 +193,9 @@ commands:
         - $ref: "schemas/run-result.schema.json"
     documentation:
       $ref: "commands/run.yaml"
-    exitCodes: [0, 1, 2]
+    perMessageErrors:
+      - "{valid: false, errors: [...]} for invalid input (single line, not a stream)"
+      - "{type: 'error', code: 'RUNTIME_ERROR', …} for handler exceptions during calculation"
 
   export:
     description: Generates a report in the requested format.
@@ -119,7 +212,10 @@ commands:
       $ref: "schemas/export.schema.json"
     documentation:
       $ref: "commands/export.yaml"
-    exitCodes: [0, 1, 2, 3]
+    perMessageErrors:
+      - "{valid: false, errors: [...]} for invalid input"
+      - "{type: 'error', code: 'UNSUPPORTED_FORMAT', …} for unsupported formats"
+      - "{type: 'error', code: 'INPUT_ERROR', …} for missing/invalid outputPath"
 
 ontology:
   description: >
