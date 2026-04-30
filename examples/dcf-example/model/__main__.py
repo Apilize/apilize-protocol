@@ -56,6 +56,21 @@ def main() -> int:
 
     try:
         response = dispatch(msg)
+
+        # Streaming response (run command): the generator runs validation
+        # lazily on first iteration, so iteration MUST happen inside this
+        # try-block for the exception handlers below to fire.
+        if msg["type"] == "run":
+            for line in response:  # type: ignore[union-attr]
+                _emit_line(line)
+            return 0
+
+        _emit_line(response)
+        # The validate command exits 1 when valid is false.
+        if msg["type"] == "validate" and isinstance(response, dict) and response.get("valid") is False:
+            return 1
+        return 0
+
     except KeyError as exc:
         _emit_error(
             "UNKNOWN_COMMAND",
@@ -89,18 +104,6 @@ def main() -> int:
             {"traceback": traceback.format_exc()},
         )
         return 2
-
-    # Streaming response (run command) returns an iterable of lines.
-    if msg["type"] == "run":
-        for line in response:  # type: ignore[union-attr]
-            _emit_line(line)
-        return 0
-
-    _emit_line(response)
-    # The validate command exits 1 when valid is false.
-    if msg["type"] == "validate" and isinstance(response, dict) and response.get("valid") is False:
-        return 1
-    return 0
 
 
 if __name__ == "__main__":

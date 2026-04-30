@@ -1,0 +1,13 @@
+{
+  "property_name": "Conformance Test Plaza",
+  "units": [
+    { "name": "Floor 1", "monthly_rent_eur": 12000 },
+    { "name": "Floor 2", "monthly_rent_eur": 15000 }
+  ],
+  "assumptions": {
+    "holding_period_years": 5,
+    "discount_rate": 0.08,
+    "op_ex_ratio": 0.30,
+    "exit_cap_rate": 0.06
+  }
+}
