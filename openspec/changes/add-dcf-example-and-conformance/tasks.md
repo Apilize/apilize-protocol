@@ -27,10 +27,10 @@
 
 ## 4. Export writers
 
-- [ ] 4.1 Implement `model/export_json.py` — runs DCF calc, serializes `DCFResult` to JSON, writes to outputPath, returns byte size
-- [ ] 4.2 Implement `model/export_xlsx.py` with `LAYOUT` constants for cell addresses; build `Inputs` sheet (literal values) and `DCF` sheet (formula strings) using openpyxl
-- [ ] 4.3 Verify xlsx contains formulas referencing Inputs cells for NOI, terminal value, NPV (open with openpyxl, read formula strings, assert)
-- [ ] 4.4 Wire `handle_export` to dispatch to the right writer by `format`; reject unknown formats with exit code 3
+- [x] 4.1 Implement `model/export_json.py` — runs DCF calc, serializes `DCFResult` to JSON, writes to outputPath, returns byte size
+- [x] 4.2 Implement `model/export_xlsx.py` with `LAYOUT` constants for cell addresses; build `Inputs` sheet (literal values) and `DCF` sheet (formula strings) using openpyxl
+- [x] 4.3 Verify xlsx contains formulas referencing Inputs cells for NOI, terminal value, NPV (open with openpyxl, read formula strings, assert)
+- [x] 4.4 Wire `handle_export` to dispatch to the right writer by `format`; reject unknown formats with exit code 3
 
 ## 5. Entry point and Docker
 
