@@ -8,20 +8,20 @@
 
 ## 2. Schema touchpoints
 
-- [ ] 2.1 Confirm `spec/v1/schemas/error.schema.json` is unchanged (the `type` discriminator does not require schema modification because the existing schema does not constrain `type`); verify by re-reading the schema
-- [ ] 2.2 Cross-check `spec/v1/schemas/message.schema.json` — does any text suggest a single-message-per-process contract? If so, reword
-- [ ] 2.3 No new schema files are added in this change
+- [x] 2.1 Confirm `spec/v1/schemas/error.schema.json` is unchanged — verified, `type` is unconstrained so the new discriminator doesn't require schema modification
+- [x] 2.2 Cross-check `spec/v1/schemas/message.schema.json` — verified, description is framing-neutral ("STDIN command message sent by the platform to the model container")
+- [x] 2.3 No new schema files are added in this change
 
 ## 3. Documentation
 
-- [ ] 3.1 Update top-level `README.md` (if it references one-shot transport) to describe session mode
-- [ ] 3.2 Add a "Transport lifecycle" section to `docs/` (or extend existing protocol docs) walking through a sample session
+- [x] 3.1 No top-level `README.md` exists yet — N/A
+- [x] 3.2 New `docs/transport.md` walks through the session lifecycle with framing, errors, shutdown, exit codes, and a request-response sequence diagram
 
 ## 4. Verification
 
-- [ ] 4.1 Run `openspec validate update-transport-to-session-mode --type change --strict` — all artifacts valid
-- [ ] 4.2 Manually re-read `spec/v1/protocol.yaml` end-to-end and check no remaining "single message" / one-shot phrasing
-- [ ] 4.3 Confirm `spec/v1/commands/*.yaml` per-command exit-code references are consistent with the new exit-code table
+- [x] 4.1 `openspec validate update-transport-to-session-mode --type change --strict` — passes
+- [x] 4.2 Re-read `spec/v1/protocol.yaml` end-to-end — no residual "single message"/one-shot phrasing (grep `single message|one.shot|exits with code 1` returns empty)
+- [x] 4.3 Per-command files no longer carry exitCodes tables; each has `perMessageErrors` and a notes pointer to `protocol.yaml` for session-level codes
 
 ## 5. Out of scope (explicit, for reviewer reference)
 
