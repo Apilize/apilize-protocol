@@ -34,12 +34,12 @@
 
 ## 5. Entry point and Docker
 
-- [ ] 5.1 Implement `model/__main__.py`: read one JSON line from STDIN, call `commands.dispatch(msg)`, write result to STDOUT (JSONL for run via generator), handle exceptions by emitting structured error to STDERR and exiting with appropriate code
-- [ ] 5.2 Write `pyproject.toml` declaring deps (`pyyaml`, `jsonschema`, `openpyxl`) and `[project.scripts]` or runnable via `python -m model`
-- [ ] 5.3 Write `Dockerfile` (FROM python:3.12-slim, COPY model/ data/ pyproject.toml, pip install, ENTRYPOINT ["python", "-m", "model"])
-- [ ] 5.4 Smoke-test outside Docker: `cd examples/dcf-example && pip install -e . && echo '{"type":"spec"}' | python -m model`
-- [ ] 5.5 Build image: `docker build -t apilize-dcf-example:test examples/dcf-example/`
-- [ ] 5.6 Smoke-test inside Docker for each of the 6 commands
+- [x] 5.1 Implement `model/__main__.py`: read one JSON line from STDIN, call `commands.dispatch(msg)`, write result to STDOUT (JSONL for run via generator), handle exceptions by emitting structured error to STDERR and exiting with appropriate code
+- [x] 5.2 Write `pyproject.toml` declaring deps (`pyyaml`, `jsonschema`, `openpyxl`) and `[project.scripts]` or runnable via `python -m model`
+- [x] 5.3 Write `Dockerfile` (FROM python:3.12-slim, COPY model/ data/ pyproject.toml, pip install, ENTRYPOINT ["python", "-m", "model"])
+- [x] 5.4 Smoke-test outside Docker: `cd examples/dcf-example && pip install -e . && echo '{"type":"spec"}' | python -m model`
+- [x] 5.5 Build image: `docker build -t apilize-dcf-example:test examples/dcf-example/`
+- [x] 5.6 Smoke-test inside Docker for each of the 6 commands
 
 ## 6. Conformance harness
 

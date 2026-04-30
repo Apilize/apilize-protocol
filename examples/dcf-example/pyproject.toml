@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apilize-dcf-example"
+version = "1.0.0"
+description = "Apilize Protocol v1 reference DCF property valuation example."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Apilize" }]
+
+dependencies = [
+    "PyYAML>=6.0",
+    "jsonschema>=4.20",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools]
+packages = ["model"]
+
+[tool.setuptools.package-data]
+"model" = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
