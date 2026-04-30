@@ -2,7 +2,7 @@
 
 ### Requirement: Conformance suite location and runner
 
-The conformance suite SHALL live under `conformance/tests/` as a pytest test package and be runnable via `pytest conformance/tests/`. It SHALL NOT depend on any code in `examples/dcf-example/` other than the Docker image; the suite treats the container as a black box.
+The conformance suite SHALL live under `conformance/tests/` as a pytest test package and be runnable via `pytest conformance/tests/`. It SHALL NOT depend on any code in `examples/dcf-example/` other than the Docker image; the suite treats the container as a black box implementing `protocol-transport`.
 
 #### Scenario: Suite invocation from repo root
 
@@ -10,6 +10,23 @@ The conformance suite SHALL live under `conformance/tests/` as a pytest test pac
 - **THEN** the suite builds the example image once
 - **AND** runs every test file
 - **AND** exits with code 0 when all assertions pass
+
+### Requirement: Session-based container reuse
+
+The harness SHALL launch the container ONCE per pytest session and send all command messages over a single, persistent STDIN pipe. Each test SHALL send one or more JSON messages on the shared pipe and read the corresponding responses; the container SHALL NOT be torn down between tests. Session teardown SHALL close STDIN, allowing the container to exit gracefully (exit code 0).
+
+#### Scenario: Single container serves all tests
+
+- **WHEN** the conformance suite runs
+- **THEN** there is exactly one `docker run -i` invocation per pytest session (per Docker image under test)
+- **AND** every test in the session uses the same long-running container process
+
+#### Scenario: Session ends cleanly after the last test
+
+- **WHEN** the suite finishes
+- **THEN** the harness closes the container's STDIN
+- **AND** the container exits with code 0
+- **AND** the suite's exit code is 0
 
 ### Requirement: Schema source of truth
 
@@ -23,12 +40,12 @@ Every JSON Schema validation in the suite SHALL load schemas directly from `spec
 
 ### Requirement: Per-command schema validation
 
-The suite SHALL include one test module per protocol command (`test_spec.py`, `test_ui.py`, `test_i18n.py`, `test_validate.py`, `test_run.py`, `test_export.py`). Each module SHALL send a representative message to the container, parse the response, and validate it against the corresponding schema in `spec/v1/schemas/`.
+The suite SHALL include one test module per protocol command (`test_spec.py`, `test_ui.py`, `test_i18n.py`, `test_validate.py`, `test_run.py`, `test_export.py`). Each module SHALL send a representative message to the running container, parse the response, and validate it against the corresponding schema in `spec/v1/schemas/`.
 
 #### Scenario: Spec response schema-valid
 
 - **WHEN** `test_spec.py` runs against a compliant container
-- **THEN** the container's response to `{"type":"spec"}` validates against `spec.schema.json`
+- **THEN** the response to `{"type":"spec"}` validates against `spec.schema.json`
 
 #### Scenario: UI response schema-valid
 
@@ -37,20 +54,27 @@ The suite SHALL include one test module per protocol command (`test_spec.py`, `t
 
 #### Scenario: Validate response schema-valid for both outcomes
 
-- **WHEN** `test_validate.py` runs against a compliant container with a known-valid input and a known-invalid input
+- **WHEN** `test_validate.py` sends a known-valid input and a known-invalid input on the same session
 - **THEN** both responses validate against `validate.schema.json`
-- **AND** the valid case has exit code 0 and `valid: true`
-- **AND** the invalid case has exit code 1 and `valid: false` with non-empty `errors`
+- **AND** the valid case yields `valid: true`
+- **AND** the invalid case yields `valid: false` with non-empty `errors`
+- **AND** the container does NOT exit between the two requests
 
 ### Requirement: Run command JSONL streaming verification
 
-`test_run.py` SHALL parse STDOUT as JSONL, verify that all lines except the last validate against `run-progress.schema.json`, and verify that the final line validates against `run-result.schema.json`.
+`test_run.py` SHALL parse the response to a `run` message as JSONL, verify that all lines except the last validate against `run-progress.schema.json`, and verify that the final line validates against `run-result.schema.json`. The harness SHALL read until the terminal `result` line and stop, then proceed to the next test on the same session.
 
 #### Scenario: Progress lines precede result line
 
 - **WHEN** `test_run.py` sends a valid run message and reads STDOUT line by line
-- **THEN** the last non-empty line parses as JSON with `type: "result"` and validates against `run-result.schema.json`
-- **AND** every preceding non-empty line parses as JSON with `type: "progress"` and validates against `run-progress.schema.json`
+- **THEN** the last response line for this command is JSON with `type: "result"` and validates against `run-result.schema.json`
+- **AND** every preceding non-empty response line for this command is JSON with `type: "progress"` and validates against `run-progress.schema.json`
+
+#### Scenario: Run with invalid input yields a single-line ValidateResponse, not a stream
+
+- **WHEN** `test_run.py` sends a `run` message with input that fails schema validation
+- **THEN** the response is a single line validating against `validate.schema.json` (NOT a streaming progress/result response)
+- **AND** the container does NOT exit; the next test reuses the session
 
 ### Requirement: Export command file output verification
 
@@ -69,35 +93,54 @@ The suite SHALL include one test module per protocol command (`test_spec.py`, `t
 - **THEN** the file at the host-mounted output path exists and is openable by openpyxl
 - **AND** at least one cell on the `DCF` sheet contains a string value starting with `=`
 
-### Requirement: Exit-code contract verification
+### Requirement: Per-message error response verification
 
-The suite SHALL include explicit assertions that the protocol exit-code contract holds: 0 for success, 1 for `validate` failure (only), 2 for runtime errors during `run`, 3 for malformed messages or unknown commands.
+The suite SHALL verify that error conditions previously expected to terminate the process are now reported as per-message error responses on STDOUT, and that the session continues. Specifically: unknown command, unsupported locale, unsupported export format, missing/invalid `outputPath`, and validation failures SHALL produce response payloads conforming to the protocol contract while the container stays alive.
 
-#### Scenario: Unknown command yields exit code 3
+#### Scenario: Unknown command produces structured per-message error, session continues
 
-- **WHEN** the message `{"type":"nonexistent"}` is sent to the container
-- **THEN** the process exits with code 3
-- **AND** STDERR contains a JSON error object validating against `error.schema.json`
+- **WHEN** the message `{"type":"this-command-does-not-exist"}` is sent
+- **THEN** STDOUT contains a single JSON line with `type: "error"`, a `code` matching `^[A-Z][A-Z0-9_]*$`, and a non-empty `message`
+- **AND** the response validates against `error.schema.json`
+- **AND** the container does NOT exit
+- **AND** a subsequent valid command on the same session is processed normally
 
-#### Scenario: Validation failure yields exit code 1
+#### Scenario: Unsupported locale produces error response, session continues
 
-- **WHEN** `validate` is invoked with input missing required fields
-- **THEN** the process exits with code 1
+- **WHEN** the message `{"type":"i18n","locale":"fr"}` is sent
+- **THEN** STDOUT contains a single JSON line with `type: "error"`, `code: "UNSUPPORTED_LOCALE"`, `details.locale: "fr"`
+- **AND** the container does NOT exit
+
+#### Scenario: Unsupported export format produces error response
+
+- **WHEN** the `export` command is invoked with `format: "pdf"`
+- **THEN** STDOUT contains a single JSON line with `type: "error"`, `code: "UNSUPPORTED_FORMAT"`, `details.format: "pdf"`
+- **AND** the container does NOT exit
+
+### Requirement: Session-lifecycle exit-code verification
+
+The suite SHALL verify the protocol-transport exit-code contract: code 0 on clean session termination (EOF or graceful SIGTERM). The suite SHALL NOT assert on exit codes 1, 2, or 3 except in dedicated session-init failure tests (out of scope here).
+
+#### Scenario: Session ends with exit code 0 after EOF
+
+- **WHEN** the harness closes the container's STDIN at the end of the pytest session
+- **THEN** the container exits with code 0 within Docker's stop grace period
+- **AND** no per-message-error condition has affected the process exit code
 
 ### Requirement: Container-image parameterization
 
-The suite SHALL read the Docker image tag to test from a `DOCKER_IMAGE` environment variable, defaulting to the example's image (`apilize-dcf-example:test`). This allows the same suite to validate other protocol-compliant containers (e.g., production model containers) without code change.
+The suite SHALL read the Docker image tag to test from a `DOCKER_IMAGE` environment variable, defaulting to the example's image (`apilize-dcf-example:conformance-test`). This allows the same suite to validate other protocol-compliant containers (e.g., production model containers) without code change.
 
 #### Scenario: Default image used when env var unset
 
 - **WHEN** `pytest conformance/tests/` runs with no `DOCKER_IMAGE` env var set
-- **THEN** the suite builds and tests `apilize-dcf-example:test`
+- **THEN** the suite builds and tests `apilize-dcf-example:conformance-test`
 
 #### Scenario: External image used when env var set
 
 - **WHEN** `pytest conformance/tests/` runs with `DOCKER_IMAGE=some-other-model:latest`
 - **THEN** the suite skips the local docker-build step
-- **AND** runs every command test against the externally provided image
+- **AND** runs every command test against the externally provided image over a single session
 
 ### Requirement: Slash-command wrapper
 
@@ -107,7 +150,7 @@ A project-local slash-command at `.claude/commands/conformance.md` SHALL invoke 
 
 - **WHEN** the change is applied
 - **THEN** `.claude/commands/conformance.md` exists
-- **AND** its body documents the build-then-pytest invocation
+- **AND** its body documents the pytest invocation and the optional `DOCKER_IMAGE` env var
 
 ### Requirement: Test docstring convention
 

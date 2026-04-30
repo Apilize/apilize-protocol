@@ -66,3 +66,50 @@
 - [x] 8.2 Run conformance suite: `pytest conformance/tests/ -v` — 17/17 green (with `DOCKER_IMAGE=apilize-dcf-example:conformance-test`; default invocation also works after fresh `docker build`)
 - [x] 8.3 Run slash-command end-to-end: `/conformance` body resolves to `pytest conformance/tests/` and runs cleanly — same execution path as 8.2
 - [x] 8.4 Verify `openspec validate add-dcf-example-and-conformance --type change --strict` passes
+
+## 9. Migrate to session-mode transport (post #32 merge)
+
+Added after `feature/protocol-session-transport` (#32) merged. The protocol now mandates session-based JSONL transport (`openspec/specs/protocol-transport/spec.md`); the example and harness are migrated here on the rebased branch.
+
+### 9.1 Refactor model entry point
+
+- [ ] 9.1.1 Rewrite `examples/dcf-example/model/__main__.py` from `sys.stdin.read()` (one-shot) to a session loop reading `for line in sys.stdin:` until EOF
+- [ ] 9.1.2 Install a SIGTERM handler that sets a flag the loop checks between messages, exiting cleanly with code 0
+- [ ] 9.1.3 Remove per-command exit codes (1 for validate failure, 3 for unknown command / unsupported locale / unsupported format). Replace with per-message error responses on STDOUT (`type: "error"` envelope or `{valid: false}` for validate). Process exits 0 on EOF, 2 on fatal mid-session runtime, 3 on session-init failure
+- [ ] 9.1.4 Empty/whitespace-only input lines are silently skipped (heartbeat-friendly per the protocol-transport spec)
+- [ ] 9.1.5 Verify lru_cache on `_spec_yaml`, `_ui_yaml`, `_i18n_yaml` actually pays off across messages now (read once per session, not once per message)
+
+### 9.2 Refactor conformance harness for session reuse
+
+- [ ] 9.2.1 Rewrite `conformance/tests/conftest.py`: replace `run_command(msg)` (which called `docker run --rm -i` per message) with a session-scoped fixture that opens a single long-running `docker run -i` subprocess, holds STDIN open, and exposes a `session.send(msg) → response` method
+- [ ] 9.2.2 Implement response reading: for `run` command, read until terminal `{type: "result"}` line; for all others, read exactly one line
+- [ ] 9.2.3 Add session teardown that closes STDIN, waits for container exit, and asserts exit code 0 (covers the new "session ends cleanly" requirement)
+- [ ] 9.2.4 Volume mounts (used by export tests) declared at container start, not per-message
+- [ ] 9.2.5 Preserve `DOCKER_IMAGE` env-var parameterization
+
+### 9.3 Update existing tests for session semantics
+
+- [ ] 9.3.1 `test_validate.py::test_validate_reports_errors_for_invalid_input` — drop exit-code-1 assertion; assert response is `{valid: false, errors: [...]}` and the session continues (next call works)
+- [ ] 9.3.2 `test_run.py::test_run_invalid_input_exits_one` — rename to `test_run_invalid_input_returns_validate_response`; assert single-line response (NOT a stream) and session continuation
+- [ ] 9.3.3 `test_unknown_command.py::test_unknown_command_exits_three_with_structured_error` — rework: assert per-message `{type: "error", code: "UNKNOWN_COMMAND"}` on STDOUT, container does not exit, subsequent valid command works
+- [ ] 9.3.4 `test_i18n.py::test_i18n_unsupported_locale_exits_three` — rework: assert per-message error response, session continues
+- [ ] 9.3.5 `test_export.py::test_export_unknown_format_exits_three` — same: per-message error response, session continues
+
+### 9.4 Add session-specific tests
+
+- [ ] 9.4.1 `test_session.py::test_session_handles_multiple_messages` — pipe two consecutive valid messages, verify two responses in input order, container alive between
+- [ ] 9.4.2 `test_session.py::test_session_exits_zero_on_stdin_eof` — close stdin, verify exit code 0 within docker grace period
+- [ ] 9.4.3 `test_session.py::test_per_message_errors_do_not_affect_session` — send a sequence of mixed valid + per-message-error commands, close stdin, verify exit code 0
+
+### 9.5 Documentation updates
+
+- [ ] 9.5.1 Update `examples/dcf-example/README.md` quick-start to show multi-message session pattern (here-doc on stdin) — replace per-command `docker run --rm -i` examples
+- [ ] 9.5.2 Update `conformance/README.md` to describe session-based harness operation
+- [ ] 9.5.3 Cross-check `.claude/commands/conformance.md` body remains accurate (it just runs pytest; no change needed unless content references one-shot)
+
+### 9.6 Verification
+
+- [ ] 9.6.1 Run unit tests — still 14/14 (DCF math unchanged)
+- [ ] 9.6.2 Run conformance suite — all migrated tests + new session-specific tests green
+- [ ] 9.6.3 Re-validate `openspec validate add-dcf-example-and-conformance --type change --strict`
+- [ ] 9.6.4 Manual end-to-end: open a session via `docker run -i …`, send a sequence of `{spec, ui, i18n, validate, run, export, unsupported, validate}`, close stdin, verify each response is correct and final exit is 0
