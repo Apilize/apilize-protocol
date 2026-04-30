@@ -14,16 +14,32 @@ Run the Apilize Protocol conformance suite. Invoked as a release gate from `/dd:
      || { echo "conformance: harness not found at ${CLAUDE_PROJECT_DIR}/conformance" >&2; exit 1; }
    ```
 
-2. **Run the suite.** Default invocation:
+2. **Choose the target image.**
+
+   - **Default** — leave `DOCKER_IMAGE` unset. The harness builds the bundled
+     `examples/dcf-example/` image once per session and tests it.
+   - **External** — set `DOCKER_IMAGE=<owner>/<image>:<tag>` to point the
+     suite at any other compliant container (e.g. a production model). The
+     harness skips the local build step and runs every test against the
+     supplied tag.
+
+3. **Run the suite.** Default invocation:
 
    ```bash
-   cd "${CLAUDE_PROJECT_DIR}/conformance"
-   pytest -v --tb=short
+   cd "${CLAUDE_PROJECT_DIR}"
+   pytest conformance/tests/ -v --tb=short
    ```
 
-   Adjust as the harness evolves (add `--target=<model>` etc.). The exit code propagates: zero = pass, non-zero = fail. As a release gate this means a failing conformance run aborts the release before tagging.
+   With an external image:
 
-3. **Report.** Summary line of pass/fail/total cases. On failure, list the failing test ids only (full output is already on stderr).
+   ```bash
+   DOCKER_IMAGE=my-org/my-model:latest pytest conformance/tests/ -v --tb=short
+   ```
+
+   The exit code propagates: zero = pass, non-zero = fail. As a release gate
+   this means a failing conformance run aborts the release before tagging.
+
+4. **Report.** Summary line of pass/fail/total cases. On failure, list the failing test ids only (full output is already on stderr).
 
 ## Guardrails
 

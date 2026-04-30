@@ -56,9 +56,9 @@
 
 ## 7. Slash-command and documentation
 
-- [ ] 7.1 Create `.claude/commands/conformance.md` documenting the build-then-pytest invocation and the optional `DOCKER_IMAGE` env var
-- [ ] 7.2 Write `examples/dcf-example/README.md` with: quick-start (build image, run each command via stdin pipe), Excel-formulas demo for xlsx export, "what's missing for production" section listing constant-rent simplification, no-vacancy, no-rental-growth, no-debt
-- [ ] 7.3 Write a short note in `conformance/README.md` (or top-of-conftest comment) explaining how to run against an external container via `DOCKER_IMAGE`
+- [x] 7.1 Update `.claude/commands/conformance.md` (a stub already existed) — point at `conformance/tests/` and document the `DOCKER_IMAGE` env var
+- [x] 7.2 Write `examples/dcf-example/README.md` with: quick-start (build image, run each command via stdin pipe), Excel-formulas demo for xlsx export, "what's missing for production" section listing constant-rent simplification, no-vacancy, no-rental-growth, no-debt
+- [x] 7.3 Write `conformance/README.md` explaining how to run, what each test module checks, and how to use `DOCKER_IMAGE` for external containers
 
 ## 8. Verification
 
