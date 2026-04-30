@@ -34,14 +34,24 @@ response:
     outputPath: "/output/report.pdf"
     byteSize: 245760
 
-exitCodes:
-  0: Report generated successfully.
-  1: Input validation failed.
-  2: Runtime error during report generation.
-  3: Unknown export format or invalid output path.
+perMessageErrors:
+  - >
+    {valid: false, errors: [...]} for invalid input. Single line. Session continues.
+  - >
+    {type: "error", code: "UNSUPPORTED_FORMAT", …, details: {format: "<requested>"}}
+    when format is not in supportedExportFormats.
+  - >
+    {type: "error", code: "INPUT_ERROR", …, details: {field: "outputPath"}}
+    when outputPath is missing, empty, or not a string.
+  - >
+    {type: "error", code: "RUNTIME_ERROR", …} on internal failure during
+    report generation.
 
 notes:
   - The platform mounts the output directory into the container.
   - The model writes the report file and returns metadata about it.
   - Supported formats are an extensible enum — each model declares its own set.
   - Common formats include 'pdf', 'xlsx', 'csv', 'html'.
+  - Process exit codes describe the SESSION lifecycle, not this command's
+    outcome (see protocol.yaml `exitCodes`). Per-export errors surface as
+    per-message error responses on STDOUT.

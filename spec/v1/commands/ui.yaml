@@ -36,12 +36,15 @@ response:
         helpText: "financial.holdingPeriod.help"
         order: 1
 
-exitCodes:
-  0: UI definition returned successfully.
-  2: Runtime error prevented returning UI definition.
+perMessageErrors:
+  - >
+    {type: "error", code: "RUNTIME_ERROR", …} on internal failure preventing
+    the UI definition from being returned.
 
 notes:
   - The 'ui' command takes no parameters.
   - Group labels and field helpText may be i18n keys resolved via the 'i18n' command.
   - Fields not listed in any group are displayed after all groups.
   - fieldOverrides is optional — when absent the platform renders fields using defaults derived from the JSON Schema type.
+  - Process exit codes describe the SESSION lifecycle, not this command's
+    outcome (see protocol.yaml `exitCodes`).

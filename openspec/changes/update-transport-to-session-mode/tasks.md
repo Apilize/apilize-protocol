@@ -1,10 +1,10 @@
 ## 1. Update protocol manifest
 
-- [ ] 1.1 Rewrite the `transport` section of `spec/v1/protocol.yaml` to describe session-based JSONL transport, EOF-graceful and SIGTERM-forcible shutdown, and request-response pairing
-- [ ] 1.2 Update the `exitCodes` section of `spec/v1/protocol.yaml` so codes 0/2/3 describe session-lifecycle (clean / fatal-runtime / fatal-session-init); remove or reword code 1 since per-validation outcomes no longer surface as exit codes
-- [ ] 1.3 Add a normative subsection in `spec/v1/protocol.yaml` clarifying per-message error reporting: errors flow on STDOUT as the command's response and carry `type: "error"` for catastrophic per-message conditions; STDERR is reserved for session-fatal diagnostics
-- [ ] 1.4 Update `spec/v1/commands/{spec,ui,i18n,validate,run,export}.yaml` exit-code tables and notes to match the new semantics (per-message errors no longer set process exit codes)
-- [ ] 1.5 Add a single example session transcript in `spec/v1/protocol.yaml` (or a new `spec/v1/transport.md`) showing two messages on STDIN with their responses on STDOUT and a clean EOF exit
+- [x] 1.1 Rewrite the `transport` section of `spec/v1/protocol.yaml` to describe session-based JSONL transport, EOF-graceful and SIGTERM-forcible shutdown, and request-response pairing
+- [x] 1.2 Update the `exitCodes` section of `spec/v1/protocol.yaml` so codes 0/2/3 describe session-lifecycle (clean / fatal-runtime / fatal-session-init); remove or reword code 1 since per-validation outcomes no longer surface as exit codes
+- [x] 1.3 Add a normative subsection in `spec/v1/protocol.yaml` clarifying per-message error reporting: errors flow on STDOUT as the command's response and carry `type: "error"` for catastrophic per-message conditions; STDERR is reserved for session-fatal diagnostics
+- [x] 1.4 Update `spec/v1/commands/{spec,ui,i18n,validate,run,export}.yaml` exit-code tables and notes to match the new semantics (per-message errors no longer set process exit codes)
+- [x] 1.5 Add a single example session transcript in `spec/v1/protocol.yaml` (`example_session` block) showing two messages on STDIN with their responses on STDOUT and a clean EOF exit
 
 ## 2. Schema touchpoints
 

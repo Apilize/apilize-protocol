@@ -41,11 +41,16 @@ response:
       - "ontology://Building"
       - "ontology://Lease"
 
-exitCodes:
-  0: Model metadata returned successfully.
-  2: Runtime error prevented returning metadata.
+perMessageErrors:
+  - >
+    {type: "error", code: "RUNTIME_ERROR", …} on internal failure preventing
+    metadata retrieval. The session continues; the orchestrator may retry or
+    move to the next command.
 
 notes:
   - The 'spec' command takes no parameters.
   - inputSchema and outputSchema must be valid JSON Schema objects.
   - supportedExportFormats, supportedLocales, and ontologyRefs are optional.
+  - Process exit codes describe the SESSION lifecycle, not this command's
+    outcome (see protocol.yaml `exitCodes`). A handler failure does not
+    terminate the session — it surfaces as a per-message error response.

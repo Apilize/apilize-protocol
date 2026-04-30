@@ -5,8 +5,9 @@ description: >
   rules without executing the calculation. It returns a structured response
   with per-field error details.
 
-  Exit code 0 means validation passed (valid=true, errors=[]).
-  Exit code 1 means validation failed (valid=false, errors=[...]).
+  Both valid and invalid inputs are normal command outcomes — neither
+  terminates the session. The session continues regardless of validity,
+  and the orchestrator inspects `valid` on the response.
 
 message:
   type: validate
@@ -39,12 +40,18 @@ response:
           message: "At least one unit is required."
           severity: "error"
 
-exitCodes:
-  0: Input is valid.
-  1: Input has validation errors.
+perMessageErrors:
+  - >
+    Note: a validation failure is NOT an error envelope — the response is
+    {valid: false, errors: [...]} which is the canonical validate response
+    shape. Genuine `type: "error"` envelopes only appear if the validator
+    itself fails internally (RUNTIME_ERROR).
 
 notes:
   - Validation may go beyond JSON Schema checks (e.g. cross-field rules).
   - The errors array uses JSONPath to identify the problematic field.
   - Severity "warning" indicates the input is acceptable but may produce unexpected results.
   - Severity "error" indicates the input is invalid and the model cannot run.
+  - Process exit codes describe the SESSION lifecycle, not this command's
+    outcome (see protocol.yaml `exitCodes`). A `{valid: false}` response is
+    a successful command and does not terminate the session.
