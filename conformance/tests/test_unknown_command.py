@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import re
 
 from .schemas import assert_valid
 
@@ -17,8 +17,6 @@ def test_unknown_command_exits_three_with_structured_error(run_command) -> None:
     """
     result = run_command({"type": "this-command-does-not-exist"})
     assert result.exit_code == 3
-    err = json.loads(result.stderr.strip().splitlines()[-1])
+    err = result.stderr_json()
     assert_valid("error.schema.json", err)
-    import re
-
     assert re.match(r"^[A-Z][A-Z0-9_]*$", err["code"])

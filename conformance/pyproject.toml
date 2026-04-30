@@ -17,5 +17,8 @@ dependencies = [
     "openpyxl>=3.1",  # for xlsx-content assertions in test_export.py
 ]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
+# pytest is invoked from the repo root as `pytest conformance/tests/` (per
+# CLAUDE.md, conformance/README.md, and the /conformance slash-command).
+# `testpaths` is intentionally NOT set here: when pytest is invoked with an
+# explicit path it ignores `testpaths`, so setting it would create a misleading
+# impression that `pytest` from anywhere else is supported.

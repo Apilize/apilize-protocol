@@ -26,8 +26,18 @@ from .schemas import load_schema  # noqa: F401 — re-exported via this module
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _EXAMPLE_DIR = _REPO_ROOT / "examples" / "dcf-example"
+_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
 DEFAULT_IMAGE_TAG = "apilize-dcf-example:conformance-test"
+
+
+def load_fixture(name: str) -> dict[str, Any]:
+    """Load a JSON fixture from ``conformance/tests/fixtures/``.
+
+    Imported from the test modules so each one no longer needs its own
+    copy of the loader.
+    """
+    return json.loads((_FIXTURES_DIR / name).read_text(encoding="utf-8"))
 
 
 @dataclass(frozen=True)
@@ -36,6 +46,7 @@ class CommandResult:
 
     stdout_lines: list[dict[str, Any]]
     stdout_raw: str
+    stdout_malformed: list[str]
     stderr: str
     exit_code: int
 
@@ -43,6 +54,29 @@ class CommandResult:
         if not self.stdout_lines:
             raise AssertionError("Container produced no parseable JSON on STDOUT.")
         return self.stdout_lines[-1]
+
+    def stderr_json(self) -> dict[str, Any]:
+        """Parse the first JSON-object line from STDERR.
+
+        More robust than ``stderr.splitlines()[-1]``: containers, base images,
+        or library imports may write extra warning lines to stderr that would
+        otherwise mask the protocol error.
+        """
+        import json as _json
+
+        for line in self.stderr.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                obj = _json.loads(stripped)
+            except _json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                return obj
+        raise AssertionError(
+            f"No JSON object found on STDERR.\nstderr was:\n{self.stderr!r}"
+        )
 
 
 def _docker_available() -> bool:
@@ -111,6 +145,7 @@ def run_command(docker_image: str):  # noqa: ANN201 — pytest fixture
         )
 
         stdout_lines: list[dict[str, Any]] = []
+        stdout_malformed: list[str] = []
         for line in proc.stdout.splitlines():
             stripped = line.strip()
             if not stripped:
@@ -118,13 +153,14 @@ def run_command(docker_image: str):  # noqa: ANN201 — pytest fixture
             try:
                 stdout_lines.append(json.loads(stripped))
             except json.JSONDecodeError:
-                # The harness deliberately surfaces malformed JSON as a test
-                # failure rather than swallowing it; tests asserting that
-                # responses are JSON will catch this.
-                pass
+                # Capture rather than discard — a non-JSON line on STDOUT is
+                # itself a protocol violation, and tests can assert on it via
+                # CommandResult.stdout_malformed.
+                stdout_malformed.append(stripped)
         return CommandResult(
             stdout_lines=stdout_lines,
             stdout_raw=proc.stdout,
+            stdout_malformed=stdout_malformed,
             stderr=proc.stderr,
             exit_code=proc.returncode,
         )

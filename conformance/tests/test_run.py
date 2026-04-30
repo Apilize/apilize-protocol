@@ -2,16 +2,8 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
+from .conftest import load_fixture
 from .schemas import assert_valid
-
-_FIXTURES = Path(__file__).resolve().parent / "fixtures"
-
-
-def _load(name: str) -> dict:
-    return json.loads((_FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def test_run_streams_progress_then_result(run_command) -> None:
@@ -24,7 +16,7 @@ def test_run_streams_progress_then_result(run_command) -> None:
       AND the final result line validates against run-result.schema.json
       AND the process exits with code 0
     """
-    result = run_command({"type": "run", "input": _load("valid_input.json")})
+    result = run_command({"type": "run", "input": load_fixture("valid_input.json")})
     assert result.exit_code == 0
     lines = result.stdout_lines
     assert lines, "expected at least one stdout line for run"
@@ -43,7 +35,7 @@ def test_run_result_cash_flow_count_matches_holding_period(run_command) -> None:
     THEN the result data contains exactly 5 cash-flow entries
       AND each cash flow has a year, NOI, and discounted-cash-flow value
     """
-    payload = _load("valid_input.json")
+    payload = load_fixture("valid_input.json")
     holding = payload["assumptions"]["holding_period_years"]
     result = run_command({"type": "run", "input": payload})
     final = result.stdout_lines[-1]
@@ -60,7 +52,7 @@ def test_run_invalid_input_exits_one(run_command) -> None:
     THEN the process exits with code 1
       AND STDOUT contains a ValidateResponse with valid=false
     """
-    result = run_command({"type": "run", "input": _load("invalid_input.json")})
+    result = run_command({"type": "run", "input": load_fixture("invalid_input.json")})
     assert result.exit_code == 1
     response = result.last_stdout()
     assert_valid("validate.schema.json", response)

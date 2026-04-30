@@ -9,13 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from .conftest import load_fixture
 from .schemas import assert_valid
-
-_FIXTURES = Path(__file__).resolve().parent / "fixtures"
-
-
-def _load(name: str) -> dict:
-    return json.loads((_FIXTURES / name).read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -44,7 +39,7 @@ def test_export_json_writes_parseable_file(run_command, host_tmpdir: Path) -> No
     result = run_command(
         {
             "type": "export",
-            "input": _load("valid_input.json"),
+            "input": load_fixture("valid_input.json"),
             "outputPath": container_out,
             "format": "json",
         },
@@ -79,7 +74,7 @@ def test_export_xlsx_writes_workbook_with_formulas(run_command, host_tmpdir: Pat
     result = run_command(
         {
             "type": "export",
-            "input": _load("valid_input.json"),
+            "input": load_fixture("valid_input.json"),
             "outputPath": container_out,
             "format": "xlsx",
         },
@@ -115,12 +110,12 @@ def test_export_unknown_format_exits_three(run_command, host_tmpdir: Path) -> No
     result = run_command(
         {
             "type": "export",
-            "input": _load("valid_input.json"),
+            "input": load_fixture("valid_input.json"),
             "outputPath": "/export/x.pdf",
             "format": "pdf",
         },
         mounts={str(host_tmpdir): "/export"},
     )
     assert result.exit_code == 3
-    err = json.loads(result.stderr.strip().splitlines()[-1])
+    err = result.stderr_json()
     assert_valid("error.schema.json", err)

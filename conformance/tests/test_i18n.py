@@ -42,9 +42,7 @@ def test_i18n_unsupported_locale_exits_three(run_command) -> None:
     THEN the process exits with code 3
       AND STDERR contains a structured error validating against error.schema.json
     """
-    import json
-
     result = run_command({"type": "i18n", "locale": "fr"})
     assert result.exit_code == 3
-    err = json.loads(result.stderr.strip().splitlines()[-1])
+    err = result.stderr_json()
     assert_valid("error.schema.json", err)

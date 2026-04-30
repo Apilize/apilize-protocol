@@ -2,16 +2,8 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
+from .conftest import load_fixture
 from .schemas import assert_valid
-
-_FIXTURES = Path(__file__).resolve().parent / "fixtures"
-
-
-def _load(name: str) -> dict:
-    return json.loads((_FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def test_validate_passes_for_valid_input(run_command) -> None:
@@ -22,7 +14,7 @@ def test_validate_passes_for_valid_input(run_command) -> None:
       AND the response validates against validate.schema.json
       AND the process exits with code 0
     """
-    result = run_command({"type": "validate", "input": _load("valid_input.json")})
+    result = run_command({"type": "validate", "input": load_fixture("valid_input.json")})
     assert result.exit_code == 0
     response = result.last_stdout()
     assert_valid("validate.schema.json", response)
@@ -38,7 +30,7 @@ def test_validate_reports_errors_for_invalid_input(run_command) -> None:
       AND the response validates against validate.schema.json
       AND the process exits with code 1
     """
-    result = run_command({"type": "validate", "input": _load("invalid_input.json")})
+    result = run_command({"type": "validate", "input": load_fixture("invalid_input.json")})
     assert result.exit_code == 1
     response = result.last_stdout()
     assert_valid("validate.schema.json", response)
