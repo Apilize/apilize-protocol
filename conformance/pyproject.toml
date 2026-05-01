@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apilize-protocol-conformance"
+version = "1.0.0"
+description = "Conformance test suite for Apilize Protocol v1 containers."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Apilize" }]
+
+dependencies = [
+    "pytest>=8.0",
+    "jsonschema>=4.20",
+    "PyYAML>=6.0",
+    "openpyxl>=3.1",  # for xlsx-content assertions in test_export.py
+]
+
+# pytest is invoked from the repo root as `pytest conformance/tests/` (per
+# CLAUDE.md, conformance/README.md, and the /conformance slash-command).
+# `testpaths` is intentionally NOT set here: when pytest is invoked with an
+# explicit path it ignores `testpaths`, so setting it would create a misleading
+# impression that `pytest` from anywhere else is supported.

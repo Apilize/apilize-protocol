@@ -1,0 +1,27 @@
+locale: en
+strings:
+  # Group labels
+  ui.group.property: "Property"
+  ui.group.assumptions: "DCF Assumptions"
+
+  # Field placeholders / help
+  ui.field.property_name.placeholder: "e.g. Office Plaza"
+  ui.field.property_name.help: "Building name shown on reports."
+  ui.field.holding_period_years.help: "Investment holding period before exit (years)."
+  ui.field.discount_rate.help: "Annual discount rate applied to projected cash flows."
+  ui.field.op_ex_ratio.help: "Operating expenses as a fraction of gross rent (0.0 – 1.0)."
+  ui.field.exit_cap_rate.help: "Capitalization rate used to compute terminal value."
+
+  # Result-field labels
+  result.npv: "Net Present Value (EUR)"
+  result.irr: "Internal Rate of Return"
+  result.terminal_value: "Terminal Value (EUR)"
+  result.cash_flows: "Per-Year Cash Flows"
+  result.cash_flow.year: "Year"
+  result.cash_flow.noi: "Net Operating Income"
+  result.cash_flow.dcf: "Discounted Cash Flow"
+
+  # Validation error codes
+  error.REQUIRED: "This field is required."
+  error.OUT_OF_RANGE: "Value is outside the permitted range."
+  error.TYPE_MISMATCH: "Value has the wrong type."
