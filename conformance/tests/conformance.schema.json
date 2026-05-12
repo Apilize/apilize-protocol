@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apilize.com/protocol/v1/conformance.schema.json",
+  "title": "ConformanceManifest",
+  "description": "Per-model parity fixtures for the Apilize Protocol v1 conformance harness. The harness reads a manifest of this shape via the CONFORMANCE_YAML env var (or the bundled fixture default), runs each case against the container under test, and asserts that actual output matches expected output within the declared tolerance.",
+  "type": "object",
+  "required": ["version", "default_tolerance", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Manifest format version as a string. Currently only \"1\" is supported. The loader dispatches on this value and rejects unknown versions with a clear ManifestError; using `type: string` (rather than `const: \"1\"`) here keeps version-policy logic in one place (the loader) instead of fragmenting it between the schema and the code.",
+      "type": "string"
+    },
+    "model": {
+      "description": "Informational name of the model this manifest exercises. Not used by the harness for routing; included for human readers.",
+      "type": "string"
+    },
+    "default_tolerance": {
+      "description": "Tolerance policy applied to every numeric leaf in `expected` that does not have a per-leaf override.",
+      "$ref": "#/$defs/Tolerance"
+    },
+    "cases": {
+      "description": "Ordered list of parity cases. Each becomes a parametrized pytest test.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Case"}
+    }
+  },
+  "$defs": {
+    "Tolerance": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "abs": {
+          "description": "Absolute tolerance. A leaf passes if abs(actual - expected) <= abs.",
+          "type": "number",
+          "minimum": 0
+        },
+        "rel": {
+          "description": "Relative tolerance. When set and expected != 0, a leaf passes if abs(actual - expected) / abs(expected) <= rel. Preferred over abs when both are set.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "required": ["id", "command", "input", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Case identifier, unique within the manifest. Used as the pytest parametrize id.",
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        },
+        "description": {
+          "description": "Human-readable summary of what this case exercises.",
+          "type": "string"
+        },
+        "command": {
+          "description": "The protocol command to send. v1.0 supports `run` only; future additive values reserve `validate`, `export`, etc.",
+          "enum": ["run"]
+        },
+        "input": {
+          "description": "Either an inline JSON object (the message input verbatim) or a reference of the form {\"$input_file\": \"path\"} resolved relative to the manifest's directory.",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "$input_file": {"type": "string"}
+              },
+              "required": ["$input_file"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "not": {"required": ["$input_file"]}
+            }
+          ]
+        },
+        "expected": {
+          "description": "Partial expected output tree. Fields not declared are ignored on actual; fields declared must match within the effective tolerance for their leaf pointer. For command=run, this is the `data` payload at the root.",
+          "type": "object"
+        },
+        "tolerance": {
+          "description": "Per-leaf tolerance overrides keyed by JSON Pointer (RFC 6901). Each override overrides the manifest-level default_tolerance for the specified leaf only.",
+          "type": "object",
+          "patternProperties": {
+            "^/.*": {"$ref": "#/$defs/Tolerance"}
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}

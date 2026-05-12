@@ -1,0 +1,99 @@
+name: Conformance (reusable)
+
+# Reusable conformance workflow callable from model repositories.
+#
+# Model-repo usage (e.g., apilize-models/apilize-model-ewv):
+#
+#   jobs:
+#     conformance:
+#       uses: Apilize/apilize-protocol/.github/workflows/conformance-reusable.yml@v1.0.0
+#       with:
+#         image-ref: my-org/my-model:tag
+#         conformance-yaml: conformance/my-model.conformance.yaml
+#       secrets:
+#         protocol-checkout-token: ${{ secrets.PROTOCOL_CHECKOUT_TOKEN }}
+#
+# Inputs are typed via `workflow_call`; they are NOT interpolated directly
+# into shell commands. They reach the suite via environment variables
+# (DOCKER_IMAGE, CONFORMANCE_YAML), which is the supported parameterization
+# surface.
+#
+# SUPPLY-CHAIN NOTE: callers SHOULD pin `uses:` to a tag (e.g. `@v1.0.0`),
+# not `@main`. The `protocol-ref` input also defaults to `main`; pinning
+# the input to the same tag prevents a compromised protocol-repo main
+# branch from injecting code into downstream model CI.
+#
+# PRIVATE-REPO NOTE: while `Apilize/apilize-protocol` remains private,
+# callers in the same organization MUST pass `protocol-checkout-token` —
+# the default `GITHUB_TOKEN` does not have cross-repo read on private
+# siblings. A PAT (or a GitHub App token) with `contents: read` on
+# `apilize-protocol` is required. The checkout step falls back to the
+# caller's `GITHUB_TOKEN` only when the secret is empty (used when the
+# protocol repo is public).
+
+on:
+  workflow_call:
+    inputs:
+      image-ref:
+        description: "Container image (with tag/digest) to test against the conformance suite."
+        required: true
+        type: string
+      conformance-yaml:
+        description: "Path (within the caller repo's checkout) to a conformance.yaml manifest. When omitted, the bundled dcf-example fixture in the protocol repo is used."
+        required: false
+        type: string
+        default: ""
+      protocol-ref:
+        description: "Git ref of apilize-protocol to check out. SHOULD be pinned to a tag in production callers; defaults to `main` for development convenience only."
+        required: false
+        type: string
+        default: main
+    secrets:
+      protocol-checkout-token:
+        description: "Token with `contents: read` on apilize-protocol. Required while the protocol repo is private. Leave unset for public callers."
+        required: false
+
+jobs:
+  conformance:
+    name: Conformance against image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout caller repo
+        uses: actions/checkout@v4
+        with:
+          path: caller
+
+      - name: Checkout apilize-protocol
+        uses: actions/checkout@v4
+        with:
+          repository: Apilize/apilize-protocol
+          ref: ${{ inputs.protocol-ref }}
+          path: protocol
+          token: ${{ secrets.protocol-checkout-token || github.token }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install conformance package
+        working-directory: protocol
+        run: python -m pip install -e conformance/
+
+      - name: Resolve manifest path
+        id: manifest
+        env:
+          CONFORMANCE_YAML_INPUT: ${{ inputs.conformance-yaml }}
+        run: |
+          if [ -n "$CONFORMANCE_YAML_INPUT" ]; then
+            echo "path=${GITHUB_WORKSPACE}/caller/${CONFORMANCE_YAML_INPUT}" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run conformance suite
+        working-directory: protocol
+        env:
+          DOCKER_IMAGE: ${{ inputs.image-ref }}
+          CONFORMANCE_YAML: ${{ steps.manifest.outputs.path }}
+        run: pytest conformance/tests/ -v

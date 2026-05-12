@@ -1,0 +1,37 @@
+# Bundled conformance manifest for the dcf-example reference model.
+#
+# Asserts that the dcf-example container's `run` output matches a known-good
+# numeric snapshot within ε < 0.01. Values are frozen from running the example
+# against `valid_input.json` (see release plan §EP-3); any intentional math
+# change in `examples/dcf-example/model/dcf.py` must update this file in the
+# same commit.
+#
+# Format reference: conformance/tests/conformance.schema.json
+
+version: "1"
+model: dcf-example
+default_tolerance:
+  abs: 0.01
+
+cases:
+  - id: dcf_basic_5yr
+    description: "Two units, 5-year hold, 8% discount, 6% exit cap, with purchase price (IRR computable)"
+    command: run
+    input:
+      $input_file: valid_input.json
+    expected:
+      type: result
+      data:
+        npv: 3478151.121196896
+        irr: 0.07847796758167404
+        terminal_value: 3780000.0
+        cash_flows:
+          - {year: 1, noi: 226800.0, dcf: 210000.0}
+          - {year: 2, noi: 226800.0, dcf: 194444.44444444444}
+          - {year: 3, noi: 226800.0, dcf: 180041.15226337448}
+          - {year: 4, noi: 226800.0, dcf: 166704.7706142356}
+          - {year: 5, noi: 226800.0, dcf: 154356.26908725515}
+    tolerance:
+      # IRR is far more sensitive than monetary values per unit of input change.
+      # Use a tight relative tolerance instead of the EUR-denominated default.
+      "/data/irr": {rel: 0.0001}

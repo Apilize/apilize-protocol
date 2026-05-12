@@ -59,9 +59,101 @@ continues. The harness never expects per-command exit codes.
 | `test_export.py`           | json + xlsx writers produce parseable files; `byteSize` matches file size on disk; xlsx contains live Excel formulas (`=…`) on the `DCF` sheet, including an `NPV(` reference; unknown format → `type:"error"` response, session continues. |
 | `test_unknown_command.py`  | unknown command type → `type:"error"` envelope on STDOUT; session continues; follow-up valid command succeeds. |
 | `test_session.py`          | Session lifecycle: multi-message sequence preserves input order; STDIN EOF yields exit code 0 within Docker grace; mixed valid + per-message-error sequence still ends with exit 0 and empty STDERR. |
+| `test_parity.py`           | Parity: actual `run` output matches a declared `expected` tree within tolerance (ε < 0.01 by default). Parametrized from the conformance manifest under test. |
+| `test_tolerance_unit.py`   | Unit tests for the numeric-tolerance engine — no Docker required. |
+| `test_parity_loader_unit.py` | Unit tests for the conformance-manifest loader — no Docker required. |
 
-21 tests total. Every test docstring follows GIVEN / WHEN / THEN per the
-repository convention in `apilize-protocol/CLAUDE.md`.
+Every test docstring follows GIVEN / WHEN / THEN per the repository
+convention in `apilize-protocol/CLAUDE.md`.
+
+## Parity testing (EP-3)
+
+The shape tests above verify that a model's responses conform to the protocol
+contract. **Parity tests** verify that a model produces the right *numbers*,
+within a declared tolerance.
+
+A model author writes a `conformance.yaml` declaring fixture cases:
+
+```yaml
+version: "1"
+model: my-model
+default_tolerance:
+  abs: 0.01
+
+cases:
+  - id: base_scenario
+    description: "Two units, 5-year hold"
+    command: run
+    input:
+      $input_file: fixtures/base_input.json   # OR inline JSON object
+    expected:                                  # partial — extras in actual are ignored
+      type: result
+      data:
+        npv: 3478151.12
+        irr: 0.0785
+        cash_flows:
+          - {year: 1, noi: 226800.0, dcf: 210000.0}
+          # ...
+    tolerance:                                 # per-leaf overrides via JSON Pointer
+      "/data/irr": {rel: 0.0001}               # IRR is more sensitive than EUR amounts
+```
+
+The harness loads the manifest, sends each case's `command` with its `input`,
+and asserts that the actual response matches `expected` within tolerance.
+Failures report a JSON-pointer-keyed list of mismatched leaves with abs/rel
+deltas.
+
+**Tolerance semantics:**
+
+- Numeric leaves: pass iff `abs(actual - expected) <= abs` (or, when `rel` is
+  set and `expected != 0`, the relative branch). `rel` is preferred when both
+  are set. When `expected == 0`, only `abs` applies.
+- `None` in expected — exact-None match required.
+- `bool` / `str` — exact equality required; tolerance does not apply.
+- Containers recurse; arrays zip by index (`/path/0`, `/path/1`, …).
+- Missing key in actual — failure with actual reported as `MISSING`.
+- Extra key in actual — silently ignored. This is by design (partial-expected
+  semantics let `expected` be stable across additive output changes); shape
+  regressions are caught by the schema-validation tests.
+
+**Discovery:**
+
+- Default: bundled fixture at `conformance/tests/fixtures/dcf_parity.conformance.yaml`.
+- Override: `CONFORMANCE_YAML=/abs/path/to/manifest.yaml pytest conformance/tests/`.
+- When `CONFORMANCE_YAML` is set but the file does not exist, the suite fails
+  loudly at collection time (developer error, not optional artifact).
+
+**Manifest schema:** `conformance/tests/conformance.schema.json` describes the
+manifest format. The loader validates every manifest against this schema at
+load time and rejects unknown manifest `version`s.
+
+## CI integration
+
+Two GitHub Actions workflows ship with this repo:
+
+- **`.github/workflows/conformance.yml`** — self-test of the protocol repo.
+  Builds `examples/dcf-example/`, runs `pytest conformance/tests/` on every
+  push and PR. Proves the harness passes against its own example.
+- **`.github/workflows/conformance-reusable.yml`** — `on: workflow_call`
+  entrypoint for model repositories. Inputs: `image-ref` (required),
+  `conformance-yaml` (optional, defaults to bundled fixture), `protocol-ref`
+  (optional, defaults to `main`).
+
+Model-repo callers invoke it with a single `uses:` reference:
+
+```yaml
+# In, e.g., apilize-model-ewv/.github/workflows/conformance.yml
+jobs:
+  conformance:
+    uses: Apilize/apilize-protocol/.github/workflows/conformance-reusable.yml@main
+    with:
+      image-ref: ghcr.io/apilize/apilize-model-ewv:${{ github.sha }}
+      conformance-yaml: conformance/ewv.conformance.yaml
+```
+
+For private-org callers, the default `GITHUB_TOKEN` must have `contents: read`
+on `apilize-protocol`. Add the protocol repo to the caller workflow's
+`permissions:` block if needed.
 
 ## Slash-command
 
@@ -70,14 +162,25 @@ The release-gate `/conformance` defined in `.drydock/config.yaml` resolves to
 
 ## Implementation notes
 
-- `tests/conftest.py`: session-scoped `docker_image`, `host_export_dir`, and
-  `session` fixtures. The `Session` class wraps the running subprocess and
-  exposes `send(msg, *, streaming=False)`. Teardown closes STDIN, waits up
-  to 10s for clean exit, and asserts code 0.
+- `tests/conftest.py`: session-scoped `docker_image`, `host_export_dir`,
+  `session`, and `parity_cases` fixtures. The `Session` class wraps the
+  running subprocess and exposes `send(msg, *, streaming=False)`. Teardown
+  closes STDIN, waits up to 10s for clean exit, and asserts code 0.
 - `tests/schemas.py`: `referencing.Registry`-aware Draft202012Validator that
   resolves `defs.schema.json#/$defs/…` cross-references.
-- `tests/fixtures/`: canonical `valid_input.json` + `invalid_input.json`
-  shared across multiple test modules.
+- `tests/tolerance.py`: pure-function numeric-tolerance diff engine.
+  Importable and unit-testable without Docker.
+- `tests/parity.py`: pure-function `conformance.yaml` loader. Validates
+  against `conformance.schema.json`, resolves `$input_file` references,
+  returns `ParityCase` dataclasses.
+- `tests/conformance.schema.json`: JSON Schema describing the
+  `conformance.yaml` manifest format.
+- `tests/fixtures/`: canonical `valid_input.json`, `invalid_input.json`,
+  and the bundled `dcf_parity.conformance.yaml` manifest.
 - `tests/test_session.py`: spawns its own short-lived containers (separate
   from the suite-wide `session` fixture) because the lifecycle assertions
   exercise teardown directly.
+
+## Related
+
+- Release plan §EP-3 — `apilize-hub/backlog/release-plan-v1.0-kill-immotiss.md`
