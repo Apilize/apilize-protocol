@@ -65,6 +65,23 @@
       "uniqueItems": true,
       "description": "Ontology entities this model references.",
       "examples": [["ontology://Building", "ontology://Lease"]]
+    },
+    "kind": {
+      "$ref": "defs.schema.json#/$defs/Kind",
+      "description": "Container class discriminator. When omitted, downstream consumers SHALL interpret the model as 'valuation' (the only kind fully supported in v1.1).",
+      "default": "valuation"
+    },
+    "engines": {
+      "type": "object",
+      "description": "Protocol- and engine-compatibility declarations. Used by the Registry to perform compat-check at registration time.",
+      "properties": {
+        "apilize-protocol": {
+          "$ref": "defs.schema.json#/$defs/SemverRange",
+          "description": "Semver range of Apilize Protocol major versions this model is compatible with. When omitted, downstream consumers SHALL assume the range '^1.0'.",
+          "default": "^1.0"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
