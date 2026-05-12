@@ -1,0 +1,39 @@
+name: Conformance
+
+# Self-test of the conformance harness against the bundled dcf-example.
+# Builds the example container, then runs the full pytest suite — shape tests
+# plus the parity test against `conformance/tests/fixtures/dcf_parity.conformance.yaml`.
+# Triggers on every push and pull request to ensure the harness and the
+# example stay in lock-step with the protocol spec.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  conformance:
+    name: Conformance suite (dcf-example)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install conformance package
+        run: python -m pip install -e conformance/
+
+      - name: Build dcf-example container
+        run: |
+          docker build \
+            -t apilize-dcf-example:conformance-test \
+            -f examples/dcf-example/Dockerfile \
+            .
+
+      - name: Run conformance suite
+        env:
+          DOCKER_IMAGE: apilize-dcf-example:conformance-test
+        run: pytest conformance/tests/ -v
