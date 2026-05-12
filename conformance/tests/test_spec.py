@@ -93,6 +93,26 @@ def test_spec_with_kind_source_accepted_by_schema(minimal_spec) -> None:
     assert_valid("spec.schema.json", response)
 
 
+def test_spec_with_unknown_kind_value_rejected(minimal_spec) -> None:
+    """
+    GIVEN a spec response declaring kind with a value outside the closed enum
+    WHEN the response is validated against spec.schema.json
+    THEN validation fails with exactly one error
+      AND the error path is ['kind']
+    """
+    response = {**minimal_spec, "kind": "unknown-kind"}
+    validator = load_schema("spec.schema.json")
+    errors = list(validator.iter_errors(response))
+
+    assert len(errors) == 1, (
+        f"expected exactly 1 validation error, got {len(errors)}: "
+        f"{[e.message for e in errors]}"
+    )
+    assert list(errors[0].absolute_path) == ["kind"], (
+        f"expected error path ['kind'], got: {list(errors[0].absolute_path)}"
+    )
+
+
 def test_spec_with_kind_transform_accepted_by_schema(minimal_spec) -> None:
     """
     GIVEN a spec response declaring the reserved kind: transform
@@ -151,4 +171,23 @@ def test_spec_with_engines_apilize_protocol_invalid_string_rejected(minimal_spec
     assert list(errors[0].absolute_path) == ["engines", "apilize-protocol"], (
         f"expected error path ['engines', 'apilize-protocol'], "
         f"got: {list(errors[0].absolute_path)}"
+    )
+
+
+def test_spec_with_unknown_top_level_property_rejected(minimal_spec) -> None:
+    """
+    GIVEN a spec response containing a top-level property not declared in the schema
+    WHEN the response is validated against spec.schema.json
+    THEN validation fails because SpecResponse has additionalProperties: false
+      AND the error indicates the unknown property
+    """
+    response = {**minimal_spec, "arbitraryField": "anything"}
+    validator = load_schema("spec.schema.json")
+    errors = list(validator.iter_errors(response))
+
+    assert errors, "expected validation to fail for unknown top-level property"
+    # additionalProperties errors carry the property name in the message; absolute_path is the parent.
+    assert any("arbitraryField" in err.message for err in errors), (
+        f"expected error message to mention 'arbitraryField', "
+        f"got: {[e.message for e in errors]}"
     )
