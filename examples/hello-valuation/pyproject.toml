@@ -7,7 +7,7 @@ name = "apilize-hello-valuation"
 version = "1.0.0"
 description = "Reference Apilize Protocol v1 model built on the apilize-protocol Python SDK."
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 dependencies = [
     "apilize-protocol==1.1.0",
 ]

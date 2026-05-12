@@ -123,7 +123,7 @@ from apilize_protocol import (
 
 ## License
 
-MIT. See [LICENSE](https://github.com/Apilize/apilize-protocol/blob/main/LICENSE) in the repository root.
+Apache 2.0. See [LICENSE](https://github.com/Apilize/apilize-protocol/blob/main/LICENSE) in the repository root.
 
 ## Versioning
 
