@@ -23,6 +23,6 @@ def test_unknown_command_returns_per_message_error_response(session) -> None:
 
     # Session continues — a follow-up valid command must succeed.
     follow_up = session.send({"type": "spec"}).response
-    assert follow_up.get("name") == "dcf-example", (
+    assert "name" in follow_up, (
         f"expected session to continue and process spec normally, got {follow_up!r}"
     )

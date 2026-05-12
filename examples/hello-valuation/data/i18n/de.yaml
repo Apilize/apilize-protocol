@@ -1,0 +1,8 @@
+locale: de
+strings:
+  ui.group.property: "Immobilie"
+  ui.group.assumptions: "Annahmen"
+  result.npv: "Nettogegenwartswert (EUR)"
+  result.irr: "Interner Zinsfuß"
+  result.terminal_value: "Endwert (EUR)"
+  result.cash_flows: "Jährliche Cashflows"

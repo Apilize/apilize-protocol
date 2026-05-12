@@ -12,8 +12,7 @@ license = { text = "MIT" }
 authors = [{ name = "Apilize" }]
 
 dependencies = [
-    "PyYAML>=6.0",
-    "jsonschema>=4.20",
+    "apilize-protocol==1.1.0",
     "openpyxl>=3.1",
 ]
 

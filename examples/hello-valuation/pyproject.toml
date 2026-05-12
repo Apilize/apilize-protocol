@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apilize-hello-valuation"
+version = "1.0.0"
+description = "Reference Apilize Protocol v1 model built on the apilize-protocol Python SDK."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "apilize-protocol==1.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["model*"]

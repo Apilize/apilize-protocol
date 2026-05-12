@@ -66,4 +66,4 @@ def test_run_invalid_input_returns_validate_response(session) -> None:
 
     # Session continues.
     follow_up = session.send({"type": "spec"}).response
-    assert follow_up.get("name") == "dcf-example"
+    assert "name" in follow_up, f"expected spec response with name field, got {follow_up!r}"

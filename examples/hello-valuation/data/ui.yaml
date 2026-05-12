@@ -1,0 +1,14 @@
+groups:
+  - key: property
+    label: ui.group.property
+    fields:
+      - property_name
+      - units
+
+  - key: assumptions
+    label: ui.group.assumptions
+    fields:
+      - assumptions.holding_period_years
+      - assumptions.discount_rate
+      - assumptions.op_ex_ratio
+      - assumptions.exit_cap_rate
