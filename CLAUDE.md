@@ -38,6 +38,19 @@ Switching to public will be a deliberate decision (license review, client agreem
 | `run --input {path}` | Executes calculation (streams results) |
 | `export --input {path} --output {path} --format {format}` | Generates reports |
 
+## Protocol Version
+
+Current: **v1.1.0**.
+
+### v1.1 additions (over v1.0)
+
+Additive-only — all v1.0 models remain conformant against the v1.1 schema. New optional fields in the spec-response:
+
+- `kind` — container-class discriminator (`valuation` default; `source`, `transform` reserved).
+- `engines.apilize-protocol` — semver-range string declaring protocol-major compatibility (default `^1.0` when omitted). Used by the Registry for compat-check at registration time.
+
+See `openspec/specs/model-metadata/spec.md` for the formal capability.
+
 ## Backward Compatibility Rules
 
 - Within v1: only **additive** changes (new optional fields, new commands)

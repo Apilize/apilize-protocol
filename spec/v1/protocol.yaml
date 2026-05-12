@@ -1,6 +1,6 @@
 protocol:
   name: Apilize Protocol
-  version: "1.0.0"
+  version: "1.1.0"
   description: >
     Interface specification between the Apilize platform and financial models
     running as Docker containers. The platform drives a long-running session
@@ -133,6 +133,20 @@ commands:
       $ref: "commands/spec.yaml"
     perMessageErrors:
       - "{type: 'error', code: 'RUNTIME_ERROR', …} on internal failure"
+
+changelog:
+  - version: "1.1.0"
+    summary: Additive optional fields in SpecResponse — `kind` discriminator and `engines.apilize-protocol` compatibility range.
+    additions:
+      - "$defs/SemverRange (defs.schema.json) — semver-range expression type."
+      - "$defs/Kind (defs.schema.json) — closed enum {valuation, source, transform}."
+      - "SpecResponse.kind (spec.schema.json) — optional. Default 'valuation' when omitted. Reserved values 'source' and 'transform' are wired into the schema but their command surfaces are not specified in v1.1."
+      - "SpecResponse.engines.apilize-protocol (spec.schema.json) — optional semver-range. Default '^1.0' when omitted. Used by the Registry for compat-check at model registration time."
+    breakingChanges: []
+  - version: "1.0.0"
+    summary: Initial release of Apilize Protocol v1 — six commands, session-mode STDIN/STDOUT transport.
+    additions: []
+    breakingChanges: []
 
   ui:
     description: Returns a declarative UI definition for the input form.

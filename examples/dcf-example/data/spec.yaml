@@ -1,6 +1,9 @@
 name: dcf-example
 version: "1.0.0"
-protocolVersion: "1.0.0"
+protocolVersion: "1.1.0"
+kind: valuation
+engines:
+  apilize-protocol: "^1.0"
 description: >-
   Reference DCF property valuation example. Implements all six Apilize Protocol
   v1 commands over a generic income-property DCF model (constant rent, exit cap

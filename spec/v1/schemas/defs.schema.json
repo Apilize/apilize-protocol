@@ -27,6 +27,18 @@
       "pattern": "^ontology://[A-Z][a-zA-Z0-9]+(\\.[A-Z][a-zA-Z0-9]+)*$",
       "description": "A reference to an ontology entity (e.g. 'ontology://Building', 'ontology://Lease').",
       "examples": ["ontology://Building", "ontology://Unit", "ontology://Lease"]
+    },
+    "SemverRange": {
+      "type": "string",
+      "pattern": "^(\\*|(\\^|~|>=|<=|>|<|=)?\\d+(\\.\\d+(\\.\\d+)?)?( +(\\^|~|>=|<=|>|<|=)?\\d+(\\.\\d+(\\.\\d+)?)?)*|\\d+(\\.\\d+)?\\.x)$",
+      "description": "Semver range expression (npm-style). Accepts caret/tilde/comparator forms (^1.0, ~1.2.3, >=1.2.3, <2.0.0), compound ranges separated by one-or-more spaces (>=1.2.3 <2.0.0), X-ranges (1.x, 1.2.x), and the wildcard '*'. Prerelease tags (1.2.3-alpha) and build metadata (1.2.3+build.5) are not accepted by the schema-level pattern — Registry-side validators MAY accept them.",
+      "examples": ["^1.0", "~1.2.3", ">=1.2.3 <2.0.0", "1.x", "1.2.x", "*"]
+    },
+    "Kind": {
+      "type": "string",
+      "enum": ["valuation", "source", "transform"],
+      "description": "Container class discriminator. 'valuation' is the only kind fully supported in v1.1; 'source' (corporate-system data connectors with check/discover/freshness commands) and 'transform' (pure data shapers) are reserved for future v1.x additive changes.",
+      "examples": ["valuation"]
     }
   }
 }
