@@ -1,0 +1,27 @@
+# Apilize Protocol v1 model container — base template.
+#
+# Copy this file into your model repository and adapt it to your model's
+# module name and any extra dependencies. This is a template, NOT a base
+# image — there is no published `apilize-python-base` in v1.x.
+
+FROM python:3.12-slim
+
+# CRITICAL: line-buffered STDOUT is required by the session-mode transport.
+# Without this, the orchestrator's readline() blocks waiting for a buffer
+# flush that may never come during a long-running session.
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Install the model's dependencies. Expects `apilize-protocol` as a dep.
+COPY pyproject.toml .
+RUN pip install --no-cache-dir .
+
+# Copy the model source code and its data/ directory (spec.yaml, ui.yaml,
+# i18n/<locale>.yaml).
+COPY model/ ./model/
+COPY data/ ./data/
+
+# The model module exposes a `__main__.py` that calls `YourModel.main()`.
+# That entrypoint runs the session loop until STDIN EOF or SIGTERM.
+ENTRYPOINT ["python", "-m", "model"]

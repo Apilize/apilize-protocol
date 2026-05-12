@@ -1,0 +1,8 @@
+locale: en
+strings:
+  ui.group.property: "Property"
+  ui.group.assumptions: "Assumptions"
+  result.npv: "Net Present Value (EUR)"
+  result.irr: "Internal Rate of Return"
+  result.terminal_value: "Terminal Value (EUR)"
+  result.cash_flows: "Per-Year Cash Flows"

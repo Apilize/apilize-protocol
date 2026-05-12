@@ -76,7 +76,7 @@ def test_session_handles_multiple_messages_in_input_order(docker_image: str) -> 
             proc.stdin.flush()
 
             r1 = _readline_json(proc)
-            assert r1.get("name") == "dcf-example"
+            assert "name" in r1, f"expected spec response with name field, got {r1!r}"
             r2 = _readline_json(proc)
             assert r2.get("locale") == "en"
             r3 = _readline_json(proc)
@@ -154,7 +154,7 @@ def test_per_message_errors_do_not_affect_session_exit_code(docker_image: str) -
             assert r_locale["code"] == "UNSUPPORTED_LOCALE"
 
             r_spec = _readline_json(proc)
-            assert r_spec.get("name") == "dcf-example"
+            assert "name" in r_spec, f"expected spec response with name field, got {r_spec!r}"
 
             proc.stdin.close()
             assert proc.wait(timeout=10.0) == 0

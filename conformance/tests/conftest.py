@@ -84,8 +84,12 @@ def docker_image() -> str:
         return env_tag
 
     tag = DEFAULT_IMAGE_TAG
+    # Build context = repo root so the Dockerfile can COPY the SDK source
+    # (`sdk/python/`) alongside the example. The Dockerfile path is relative
+    # to the context root.
+    dockerfile = _EXAMPLE_DIR.relative_to(_REPO_ROOT) / "Dockerfile"
     subprocess.run(
-        ["docker", "build", "-t", tag, str(_EXAMPLE_DIR)],
+        ["docker", "build", "-t", tag, "-f", str(dockerfile), str(_REPO_ROOT)],
         check=True,
         capture_output=True,
         timeout=600,

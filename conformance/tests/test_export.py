@@ -38,14 +38,22 @@ def test_export_json_writes_parseable_file(session, host_export_dir: Path) -> No
 
 def test_export_xlsx_writes_workbook_with_formulas(session, host_export_dir: Path) -> None:
     """
-    GIVEN a known-valid input
-    WHEN the `export` command is sent with format=xlsx and a host-mounted
-      output path
+    GIVEN a model that declares xlsx in supportedExportFormats AND a known-valid input
+    WHEN the `export` command is sent with format=xlsx and a host-mounted output path
     THEN the file at outputPath is a valid xlsx workbook containing Inputs and DCF sheets
       AND at least one DCF-sheet cell contains a formula string starting with `=`
       AND the workbook contains an NPV cell whose formula references the NPV() Excel function
+
+    Skipped when the model does not declare xlsx support — this test asserts
+    DCF-example-specific worksheet structure (Inputs/DCF/NPV formula) that
+    not every conformant model emits.
     """
+    import pytest as _pytest
     from openpyxl import load_workbook
+
+    spec_response = session.send({"type": "spec"}).response
+    if "xlsx" not in (spec_response.get("supportedExportFormats") or []):
+        _pytest.skip("model does not declare xlsx in supportedExportFormats")
 
     container_out = f"{CONTAINER_EXPORT_DIR}/report.xlsx"
     host_out = host_export_dir / "report.xlsx"
