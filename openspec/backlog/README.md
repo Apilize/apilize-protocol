@@ -5,7 +5,7 @@ The local markdown backlog has been **migrated to GitHub Issues** on 2026-04-24.
 ## Single source of truth
 
 - **Active items**: https://github.com/Apilize/apilize-protocol/issues
-- **Strategic roadmap**: https://github.com/orgs/Apilize/projects/2 (Apilize Backlog)
+- **Strategic roadmap**: the `Apilize Backlog` GitHub Project (org-internal, not publicly visible)
 - **Cross-repo epics**: filed in `Apilize/apilize-hub` and linked as parent issues
 
 ## What still lives here

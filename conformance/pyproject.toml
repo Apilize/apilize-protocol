@@ -7,7 +7,7 @@ name = "apilize-protocol-conformance"
 version = "1.0.0"
 description = "Conformance test suite for Apilize Protocol v1 containers."
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 authors = [{ name = "Apilize" }]
 
 dependencies = [
